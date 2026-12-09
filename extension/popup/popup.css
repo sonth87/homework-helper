@@ -527,8 +527,8 @@ body.hw-th-sheet-open {
 
 .pop-widgets {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 6px;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 5px;
   padding-top: 2px;
 }
 
@@ -538,7 +538,7 @@ body.hw-th-sheet-open {
   align-items: center;
   justify-content: flex-start;
   gap: 5px;
-  padding: 9px 3px;
+  padding: 8px 2px;
   border-radius: 10px;
   border: 1px solid var(--hw-border-color);
   background: var(--hw-bg-primary);

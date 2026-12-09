@@ -1050,6 +1050,11 @@ export class AppearanceTab {
     if (typeof chrome !== 'undefined' && chrome.storage?.onChanged) {
       chrome.storage.onChanged.addListener((changes, area) => {
         if (area !== 'local') return;
+        if (changes.enableFloatingButton && checkFab &&
+          checkFab.checked !== changes.enableFloatingButton.newValue) {
+          checkFab.checked = changes.enableFloatingButton.newValue;
+          checkFab.dispatchEvent(new Event('change'));
+        }
         if (changes.enableTextTooltip && checkToolbarEnableInline &&
           checkToolbarEnableInline.checked !== changes.enableTextTooltip.newValue) {
           checkToolbarEnableInline.checked = changes.enableTextTooltip.newValue;

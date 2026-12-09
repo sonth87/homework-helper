@@ -660,7 +660,29 @@ export const Storage = {
     };
   },
 
+  // Serialise read-modify-write on apiConfigs: the UI saves on every keystroke,
+  // and overlapping get→set cycles let an older (truncated) key overwrite a newer one.
+  _apiConfigQueue: Promise.resolve(),
+  _enqueueApiConfigWrite(fn) {
+    const run = this._apiConfigQueue.then(fn, fn);
+    this._apiConfigQueue = run.catch(() => {});
+    return run;
+  },
+
   async saveApiConfig(config) {
+    if (typeof config.apiKey === "string") {
+      // Strip whitespace, zero-width chars and wrapping quotes picked up when pasting.
+      config = {
+        ...config,
+        apiKey: config.apiKey
+          .replace(/[\s\u200B-\u200D\uFEFF]+/g, "")
+          .replace(/^["'`]+|["'`]+$/g, ""),
+      };
+    }
+    return this._enqueueApiConfigWrite(() => this._saveApiConfigNow(config));
+  },
+
+  async _saveApiConfigNow(config) {
     const { apiConfigs = [] } = await this.get("apiConfigs");
     const existingIdx = apiConfigs.findIndex((c) => c.id === config.id);
     let updated;
@@ -683,6 +705,10 @@ export const Storage = {
   },
 
   async removeApiConfig(id) {
+    return this._enqueueApiConfigWrite(() => this._removeApiConfigNow(id));
+  },
+
+  async _removeApiConfigNow(id) {
     const { apiConfigs = [] } = await this.get("apiConfigs");
     const updated = apiConfigs.filter((c) => c.id !== id);
     await this.set({ apiConfigs: updated });

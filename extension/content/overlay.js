@@ -67,6 +67,12 @@ class InPageOverlay {
     container.innerHTML = `
       <!-- Jitter-free Slide-out FAB Container -->
       <div class="hw-fab-container" id="hwFabContainer">
+        <div class="hw-fab-edge-arc" aria-hidden="true">
+          <svg viewBox="0 0 14 38" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M11 4 C3 12, 3 26, 11 34" stroke="rgba(255, 255, 255, 0.9)" stroke-width="4.4" stroke-linecap="round"/>
+            <path d="M11 4 C3 12, 3 26, 11 34" stroke="#475569" stroke-width="2.2" stroke-linecap="round"/>
+          </svg>
+        </div>
         <div class="hw-fab-inner">
           <button class="hw-fab-btn" id="hwFabCrop" data-tooltip-title="Chụp màn hình" data-tooltip-desc="Khoanh vùng bài tập hoặc đồ thị trên màn hình để giải ngay lập tức.">
             ${Icons.scissors(15)}
@@ -379,7 +385,12 @@ class InPageOverlay {
     // waited on — it only matters inside a rendered answer and is far heavier,
     // so gating the FAB on it would trade a flash for a stall. An error or a
     // slow fetch reveals anyway: the UI must never end up stuck invisible.
-    const reveal = () => container.classList.add('hw-styles-ready');
+    const reveal = () => {
+      container.classList.add('hw-styles-ready');
+      if (this.fabs?.savedFabPosition) {
+        this.fabs.applyPosition(this.fabs.savedFabPosition);
+      }
+    };
     if (link.sheet) {
       reveal();
     } else {

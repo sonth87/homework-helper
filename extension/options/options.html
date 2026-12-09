@@ -898,8 +898,16 @@
                      overlay.js's #hwFabToggle is the one with .hw-fab-primary,
                      not #hwFabCrop. -->
                 <div class="opt-preview-fab" id="prevFab">
-                  <div class="prev-fab-btn" id="prevFabCrop"></div>
-                  <div class="prev-fab-btn prev-fab-primary" id="prevFabToggle"></div>
+                  <div class="prev-fab-edge-arc" aria-hidden="true">
+                    <svg viewBox="0 0 14 38" fill="none" xmlns="http://www.w3.org/2000/svg">
+                      <path d="M11 4 C3 12, 3 26, 11 34" stroke="rgba(255, 255, 255, 0.9)" stroke-width="4.4" stroke-linecap="round"/>
+                      <path d="M11 4 C3 12, 3 26, 11 34" stroke="#475569" stroke-width="2.2" stroke-linecap="round"/>
+                    </svg>
+                  </div>
+                  <div class="prev-fab-inner">
+                    <div class="prev-fab-btn" id="prevFabCrop"></div>
+                    <div class="prev-fab-btn prev-fab-primary" id="prevFabToggle"></div>
+                  </div>
                 </div>
               </div>
             </div>

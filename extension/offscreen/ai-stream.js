@@ -48,6 +48,16 @@ async function fetchWithSchemaFallback(doFetch, wantsSchema) {
 }
 
 /**
+ * Users often paste the full endpoint (".../v1/chat/completions") from a curl
+ * example into the Base URL field; strip it so we don't append it twice.
+ */
+function stripEndpointSuffix(baseUrl, suffix) {
+  const trimmed = String(baseUrl).trim().replace(/\/+$/, '');
+  const re = new RegExp(`/${suffix}$`, 'i');
+  return trimmed.replace(re, '');
+}
+
+/**
  * Google Gemini SSE Stream
  */
 async function streamGemini(config, { prompt, imageBase64, studyMode, outputLanguage, systemPrompt, thinkingEnabled, history = [] }, onChunk, signal) {
@@ -148,7 +158,7 @@ async function streamGemini(config, { prompt, imageBase64, studyMode, outputLang
 async function streamOpenAiCompatible(config, { prompt, imageBase64, studyMode, outputLanguage, systemPrompt, thinkingEnabled, history = [] }, onChunk, signal) {
   const baseUrl = config.baseUrl || 'https://api.openai.com/v1';
   const model = config.model || 'gpt-4o';
-  const url = `${baseUrl.replace(/\/+$/, '')}/chat/completions`;
+  const url = `${stripEndpointSuffix(baseUrl, 'chat/completions')}/chat/completions`;
 
   let effectiveImage = imageBase64;
   let effectivePrompt = prompt;
@@ -319,7 +329,7 @@ async function streamOpenAiCompatible(config, { prompt, imageBase64, studyMode, 
 async function streamClaude(config, { prompt, imageBase64, studyMode, outputLanguage, systemPrompt, thinkingEnabled, history = [] }, onChunk, signal) {
   const baseUrl = config.baseUrl || 'https://api.anthropic.com/v1';
   const model = config.model || 'claude-3-5-sonnet-20241022';
-  const url = `${baseUrl.replace(/\/+$/, '')}/messages`;
+  const url = `${stripEndpointSuffix(baseUrl, 'messages')}/messages`;
 
   const content = [];
   if (imageBase64) {

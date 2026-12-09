@@ -715,31 +715,66 @@ body {
 }
 
 /* Preview FAB — mirrors content/styles/overlay.css's real auto-hide slide:
-   tucked toward the edge (clipped by .opt-mock-page's overflow:hidden) and
-   dimmed at rest, revealed on hover. .prev-fab-static (toggled by
-   updatePreview() when the Auto-hide checkbox is off) mirrors the real
-   .hw-fab-static and keeps it fully visible instead. */
+   when auto-hidden at rest, the 2 buttons hide completely and only the thin
+   curved arc (.prev-fab-edge-arc) shows along the edge, revealed on hover.
+   .prev-fab-static (toggled by updatePreview() when the Auto-hide checkbox is
+   off) mirrors the real .hw-fab-static and keeps the buttons fully visible. */
 .opt-preview-fab {
   position: absolute;
-  right: 8px;
+  right: 0;
   bottom: 20px;
   z-index: 5;
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  padding: 8px 4px 8px 16px;
-  margin: -8px -4px -8px -16px;
-  transform: translateX(20px);
-  opacity: 0.65;
+  align-items: flex-end;
+  padding: 8px 8px 8px 20px;
   cursor: pointer;
+}
+
+.prev-fab-edge-arc {
+  position: absolute;
+  right: 3px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 12px;
+  height: 32px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0.5;
+  filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.45)) drop-shadow(0 0 2px rgba(255, 255, 255, 0.55));
+  pointer-events: none;
+  transition: opacity 0.2s ease;
+}
+
+.prev-fab-edge-arc svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.opt-preview-fab:hover .prev-fab-edge-arc,
+.opt-preview-fab.prev-fab-static .prev-fab-edge-arc,
+.opt-preview-fab.prev-fab-peeking .prev-fab-edge-arc {
+  opacity: 0;
+}
+
+.prev-fab-inner {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  transform: translateX(calc(100% + 12px));
+  opacity: 0;
+  pointer-events: none;
   transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.2s ease;
 }
 
-.opt-preview-fab:hover,
-.opt-preview-fab.prev-fab-static,
-.opt-preview-fab.prev-fab-peeking {
+.opt-preview-fab:hover .prev-fab-inner,
+.opt-preview-fab.prev-fab-static .prev-fab-inner,
+.opt-preview-fab.prev-fab-peeking .prev-fab-inner {
   transform: translateX(0);
   opacity: 1;
+  pointer-events: auto;
 }
 
 .prev-fab-btn {

@@ -77,6 +77,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   $('popIconChat').innerHTML = Icons.messageCircle(17);
   $('popIconCapture').innerHTML = Icons.scissors(17);
   $('popIconHover').innerHTML = Icons.mousePointer(17);
+  $('popIconFab').innerHTML = Icons.sparkles(17);
   $('popIconSettings').innerHTML = Icons.settings(17);
   $('popIconGear').innerHTML = Icons.settings(14);
 
@@ -87,6 +88,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     enableFormsAdapter = true,
     enableTextTooltip = true,
     enableHoverTranslate = true,
+    enableFloatingButton = true,
     hoverTranslateModifiers = ['alt'],
     popupTranslateEngine = 'bing',
     popupTranslateSource = 'auto',
@@ -266,6 +268,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       commandShortcuts.screenshot || dict.shortcutNotSet
     );
     setTooltip($('popWidgetHover'), dict.widgetHover, dict.widgetHoverDesc, formatHoverModifierShortcut());
+    setTooltip($('popWidgetFab'), dict.widgetFab, dict.widgetFabDesc);
     setTooltip($('popWidgetSettings'), dict.widgetSettings, dict.widgetSettingsDesc);
 
     // On the checkbox itself, not the whole row — hovering the label text
@@ -367,6 +370,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     $('popWidgetChatText').textContent = dict.widgetChat;
     $('popWidgetCaptureText').textContent = dict.widgetCapture;
     $('popWidgetHoverText').textContent = dict.widgetHover;
+    $('popWidgetFabText').textContent = dict.widgetFab;
     $('popWidgetSettingsText').textContent = dict.widgetSettings;
 
     $('popLabelForms').textContent = dict.formsAssistant;
@@ -888,6 +892,14 @@ document.addEventListener('DOMContentLoaded', async () => {
     const next = widgetHover.dataset.active !== 'true';
     widgetHover.dataset.active = String(next);
     await Storage.set({ enableHoverTranslate: next });
+  });
+
+  const widgetFab = $('popWidgetFab');
+  widgetFab.dataset.active = String(enableFloatingButton);
+  widgetFab.addEventListener('click', async () => {
+    const next = widgetFab.dataset.active !== 'true';
+    widgetFab.dataset.active = String(next);
+    await Storage.set({ enableFloatingButton: next });
   });
 
   const openOptions = () => {

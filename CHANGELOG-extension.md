@@ -17,6 +17,21 @@ _Chưa có thay đổi nào chờ phát hành._
 
 ---
 
+## [1.11.9] — 2026-11-06
+
+### Thêm mới
+- **Nút bật/tắt nhanh cụm Nút nổi trong Popup**: Thêm nút `Nút nổi` ngay cạnh nút `Rê chuột dịch` trên thanh tác vụ nhanh của popup tiện ích (`extension/popup/`) để bật/tắt nhanh cụm nút nổi mở ngăn kéo AI & chụp màn hình trên trang web (`enableFloatingButton`), đồng bộ trạng thái trực tiếp với trang Cài đặt.
+
+### Cải tiến
+- **Hiển thị đường vòng cung mảnh khi cụm Nút nổi ở chế độ Tự động ẩn**: Khi bật tuỳ chọn `Tự động ẩn` (`fabAutoHide`), lúc không di chuột vào, 2 nút nổi trên màn hình sẽ ẩn hoàn toàn ra ngoài mép màn hình và chỉ hiển thị một đường vòng cung nhỏ gọn sát viền màn hình (có viền sáng và bóng đổ kép để nổi bật trên cả nền sáng lẫn nền tối, kèm vùng hover thu gọn chỉ ôm sát vòng cung).
+
+### Sửa lỗi
+- **Lỗi 404 `/chat/completions/chat/completions` với endpoint Custom**: Nay có thể dán nguyên URL đầy đủ (ví dụ `https://apivn.vn/v1/chat/completions`) vào ô Base URL; tiện ích tự bỏ phần đuôi thừa.
+- **Lỗi 401 `invalid x-api-key` khi thêm key Claude (và các provider khác)**: Việc lưu key mỗi lần gõ phím có thể chạy chồng chéo khiến key bị lưu thiếu/cũ; nay các lần ghi được xếp hàng, tự loại bỏ khoảng trắng/ký tự ẩn/dấu nháy khi dán key, và nút Kiểm tra kết nối lưu key mới nhất trước khi thử.
+- Khắc phục lỗi khi kéo thả cụm nút nổi ra giữa màn hình hoặc tải lại trang (F5) khiến vị trí nút nổi không hít sát mép hoặc bị đẩy lên góc trên bên phải màn hình.
+
+---
+
 ## [1.11.4] — 2026-09-28
 
 ### Cải tiến

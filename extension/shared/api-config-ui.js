@@ -322,12 +322,13 @@ export function createKeyCard(cfg, { isNew = false, dict = {}, variant, onChange
     onChange?.();
   });
 
-  testBtn.addEventListener('click', () => {
+  testBtn.addEventListener('click', async () => {
     testBtn.disabled = true;
     testBtn.style.opacity = '0.6';
     testBtn.style.cursor = 'wait';
     statusEl.textContent = d.testingConnection || 'Testing...';
     statusEl.title = '';
+    await save();
     chrome.runtime.sendMessage(
       { action: 'TEST_API_CONFIG', payload: { configId: cfg.id } },
       (res) => {

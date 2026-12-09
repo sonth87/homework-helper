@@ -55,8 +55,17 @@ export class OverlayFabs {
     s.getElementById('hwBtnCapture')?.addEventListener('click', triggerCrop);
 
     this.makeFabContainerDraggable();
-    Storage.get(['fabPosition']).then(({ fabPosition }) => this.applyPosition(fabPosition));
+    Storage.get(['fabPosition']).then(({ fabPosition }) => {
+      this.savedFabPosition = fabPosition;
+      this.applyPosition(fabPosition);
+    });
     this.updateGatingVisual();
+
+    window.addEventListener('resize', () => {
+      if (this.savedFabPosition) {
+        this.applyPosition(this.savedFabPosition);
+      }
+    });
 
     window.addEventListener('HOMEWORK_AI_START_CROP', () => {
       if (this.overlay.drawer.isOpen) {
@@ -131,8 +140,11 @@ export class OverlayFabs {
     }
 
     const margin = 12;
-    const height = fab.offsetHeight || 104;
-    const top = Math.max(margin, Math.min(window.innerHeight - height - margin, fabPosition.top));
+    const height = 92;
+    const vh = window.innerHeight || document.documentElement.clientHeight || 0;
+    const top = vh > height + margin * 2
+      ? Math.max(margin, Math.min(vh - height - margin, fabPosition.top))
+      : Math.max(margin, fabPosition.top);
 
     fab.style.bottom = 'auto';
     fab.style.top = `${top}px`;
@@ -162,13 +174,33 @@ export class OverlayFabs {
     let offsetX = 0;
     let offsetY = 0;
 
-    const stopDragging = () => {
-      isPressed = false;
-      fab.classList.remove('hw-fab-dragging');
-      this.overlay.richTooltips?.suppress(false);
+    const finishDragAndSnap = () => {
+      const rect = fab.getBoundingClientRect();
+      const dockLeft = rect.left + rect.width / 2 < window.innerWidth / 2;
+      const top = Math.max(margin, Math.min(window.innerHeight - rect.height - margin, rect.top));
+
+      const fabPosition = { dock: dockLeft ? 'left' : 'right', top };
+      this.savedFabPosition = fabPosition;
+      this.applyPosition(fabPosition);
+      Storage.set({ fabPosition });
     };
 
+    const stopDragging = () => {
+      const wasMoved = hasMoved;
+      isPressed = false;
+      hasMoved = false;
+      fab.classList.remove('hw-fab-dragging');
+      this.overlay.richTooltips?.suppress(false);
+      if (wasMoved) {
+        finishDragAndSnap();
+      }
+    };
+
+    fab.addEventListener('dragstart', (e) => e.preventDefault());
+
     fab.addEventListener('mousedown', (e) => {
+      if (e.button !== 0) return;
+      e.preventDefault();
       isPressed = true;
       hasMoved = false;
       startX = e.clientX;
@@ -213,19 +245,9 @@ export class OverlayFabs {
       fab.style.top = `${top}px`;
     }, true);
 
-    window.addEventListener('mouseup', async () => {
+    window.addEventListener('mouseup', () => {
       if (!isPressed) return;
-      const wasMoved = hasMoved;
       stopDragging();
-      if (!wasMoved) return;
-
-      const rect = fab.getBoundingClientRect();
-      const dockLeft = rect.left + rect.width / 2 < window.innerWidth / 2;
-      const top = Math.max(margin, Math.min(window.innerHeight - rect.height - margin, rect.top));
-
-      const fabPosition = { dock: dockLeft ? 'left' : 'right', top };
-      this.applyPosition(fabPosition);
-      await Storage.set({ fabPosition });
     }, true);
   }
 }

@@ -329,13 +329,15 @@ export default {
     widgetChat: "AI Chat",
     widgetCapture: "Crop & Solve",
     widgetHover: "Hover translate",
+    widgetFab: "Floating buttons",
     widgetSettings: "Settings",
     autoClipboard: "Auto-translate clipboard",
-    // Rich tooltips for the 4 quick-action widgets and 3 feature toggles
+    // Rich tooltips for the 5 quick-action widgets and 3 feature toggles
     // (see popup-tooltips.js / popup.js's applyTooltips()).
     widgetChatDesc: "Open the AI Chat panel to ask questions or chat freely.",
     widgetCaptureDesc: "Select an area of the screen (a question, formula, chart…) for AI to read and solve directly.",
     widgetHoverDesc: "Turn hover-to-translate on or off for text on any webpage.",
+    widgetFabDesc: "Show or hide the on-screen floating buttons for quick access to the AI drawer and screen capture.",
     widgetSettingsDesc: "Open the extension's full Settings page.",
     formsAssistantDesc: "Automatically detects questions on Google Forms and shows an «AI Solve» button next to each one.",
     selectionTooltipDesc: "Shows a floating toolbar (Solve, Copy, Translate…) whenever you select text on a webpage.",
