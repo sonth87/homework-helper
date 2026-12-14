@@ -14,6 +14,7 @@ import { OverlayDrawerHistory } from './overlay/drawer-history.js';
 import { OverlayFloatingCard } from './overlay/floating-card.js';
 import { MinimizedCard } from './overlay/minimized-card.js';
 import { OverlayConfigModal } from './overlay/config-modal.js';
+import { SilentModelPopup } from './overlay/silent-model-popup.js';
 import { OverlayRichTooltips } from './overlay/rich-tooltips.js';
 import { getSharedShadowRoot, ensureStylesheet } from './shadow-root.js';
 import { attachLiquidGlassRefraction, setGlobalGlassParams } from '../shared/liquid-glass-refraction.js';
@@ -54,7 +55,7 @@ class InPageOverlay {
     // holds the UI back until the real sheet has landed (see reveal below).
     const bootStyle = document.createElement('style');
     bootStyle.textContent =
-      '.hw-overlay-wrapper{visibility:hidden}.hw-overlay-wrapper.hw-styles-ready{visibility:visible}.hw-mini-circle,.hw-mini-popup,.hw-rich-tooltip{display:none}';
+      '.hw-overlay-wrapper{visibility:hidden}.hw-overlay-wrapper.hw-styles-ready{visibility:visible}.hw-mini-circle,.hw-mini-popup,.hw-rich-tooltip,.hw-silent-model-popup{display:none}';
     this.shadow.appendChild(bootStyle);
 
     const link = ensureStylesheet('content/styles/overlay.css');
@@ -79,6 +80,9 @@ class InPageOverlay {
           </button>
           <button class="hw-fab-btn hw-fab-primary" id="hwFabToggle" data-tooltip-title="Mở chat panel" data-tooltip-desc="Mở ngăn kéo AI hỗ trợ giải bài tập chi tiết và đặt câu hỏi.">
             ${Icons.sparkles(16)}
+          </button>
+          <button class="hw-fab-btn hw-fab-mini-model" id="hwFabModel" aria-label="Model settings">
+            ${Icons.settings(11)}
           </button>
         </div>
       </div>
@@ -407,6 +411,7 @@ class InPageOverlay {
     this.floatingCard = new OverlayFloatingCard(this);
     this.minimizedCard = new MinimizedCard(this);
     this.configModal = new OverlayConfigModal(this);
+    this.silentModelPopup = new SilentModelPopup(this);
     this.fabs = new OverlayFabs(this);
   }
 
@@ -512,7 +517,7 @@ class InPageOverlay {
     if (typeof chrome !== 'undefined' && chrome.storage?.onChanged) {
       chrome.storage.onChanged.addListener((changes, area) => {
         if (area === 'local') {
-          if (changes.enableFloatingButton || changes.fabSize || changes.fabOpacity || changes.fabBlur || changes.fabAutoHide || changes.popupOpacity || changes.popupBlur || changes.popupCardSize || changes.popupCardTheme || changes.overlayTheme) {
+          if (changes.enableFloatingButton || changes.fabSize || changes.fabOpacity || changes.fabBlur || changes.fabAutoHide || changes.popupOpacity || changes.popupBlur || changes.popupCardSize || changes.popupCardTheme || changes.overlayTheme || changes.silentMode || changes.studyMode) {
             this.applyAppearanceSettings();
           }
           if (changes.liquidGlassScale || changes.liquidGlassChroma) {
@@ -654,10 +659,24 @@ class InPageOverlay {
       popupBlur = 6,
       popupCardSize = 'normal',
       popupCardTheme = 'auto',
+      silentMode = false,
+      studyMode = 'step-by-step',
     } = await Storage.get();
 
     this.fabs.applyAppearance(enableFloatingButton, fabSize, fabOpacity, fabAutoHide, fabBlur);
     this.floatingCard?.applyFabAppearance(fabSize, fabOpacity);
+    this.minimizedCard?.applySilentMode(silentMode);
+    this.richTooltips?.setSilentMode(silentMode);
+    this.syncFabTooltips(silentMode);
+    this.shadow.getElementById('hwFabContainer')?.classList.toggle('hw-fab-silent', !!silentMode);
+    if (!silentMode) {
+      this.silentModelPopup?.close();
+    }
+
+    const modeSelect = this.shadow.getElementById('hwModeSelect');
+    if (modeSelect && studyMode && modeSelect.value !== studyMode) {
+      modeSelect.value = studyMode;
+    }
 
     const fabCrop = this.shadow.getElementById('hwFabCrop');
     const fabToggle = this.shadow.getElementById('hwFabToggle');
@@ -796,6 +815,37 @@ class InPageOverlay {
     }
   }
 
+  // Physically removes data-tooltip-* from the 2 floating buttons while
+  // Silent Mode is active (stashing the strings in data-silent-tooltip-*) so
+  // hovering #hwFabCrop / #hwFabToggle can never trigger a tooltip in any path.
+  syncFabTooltips(silentMode) {
+    const isSilent = !!silentMode;
+    this._silentMode = isSilent;
+    ['hwFabCrop', 'hwFabToggle'].forEach((id) => {
+      const btn = this.shadow.getElementById(id);
+      if (!btn) return;
+      if (isSilent) {
+        const title = btn.getAttribute('data-tooltip-title');
+        const desc = btn.getAttribute('data-tooltip-desc');
+        if (title !== null) btn.setAttribute('data-silent-tooltip-title', title);
+        if (desc !== null) btn.setAttribute('data-silent-tooltip-desc', desc);
+        btn.removeAttribute('data-tooltip-title');
+        btn.removeAttribute('data-tooltip-desc');
+      } else {
+        const savedTitle = btn.getAttribute('data-silent-tooltip-title');
+        const savedDesc = btn.getAttribute('data-silent-tooltip-desc');
+        if (savedTitle !== null) {
+          btn.setAttribute('data-tooltip-title', savedTitle);
+          btn.removeAttribute('data-silent-tooltip-title');
+        }
+        if (savedDesc !== null) {
+          btn.setAttribute('data-tooltip-desc', savedDesc);
+          btn.removeAttribute('data-silent-tooltip-desc');
+        }
+      }
+    });
+  }
+
   async applyLanguageI18n(lang = null) {
     const { uiLanguage = 'vi', outputLanguage = 'en' } = await Storage.get(['uiLanguage', 'outputLanguage']);
     const currentLang = lang || uiLanguage;
@@ -882,17 +932,20 @@ class InPageOverlay {
       // accelerator here instead of baking a Windows/Linux-only "(Alt+K)"
       // into the translation is what makes this show "(⌘K)" on macOS.
       const withShortcut = (title, shortcut) => (shortcut ? `${title} (${shortcut})` : title);
-      s.getElementById('hwFabToggle')?.setAttribute(
-        'data-tooltip-title',
-        withShortcut(t.open?.title || 'Mở chat panel', this.commandShortcuts?.chat)
-      );
-      s.getElementById('hwFabToggle')?.setAttribute('data-tooltip-desc', t.open?.desc || '');
+      const toggleTitle = withShortcut(t.open?.title || 'Mở chat panel', this.commandShortcuts?.chat);
+      const toggleDesc = t.open?.desc || '';
+      const cropTitle = withShortcut(t.capture?.title || 'Chụp màn hình', this.commandShortcuts?.screenshot);
+      const cropDesc = t.capture?.desc || '';
+      const fabTitleAttr = this._silentMode ? 'data-silent-tooltip-title' : 'data-tooltip-title';
+      const fabDescAttr = this._silentMode ? 'data-silent-tooltip-desc' : 'data-tooltip-desc';
 
-      s.getElementById('hwFabCrop')?.setAttribute(
-        'data-tooltip-title',
-        withShortcut(t.capture?.title || 'Chụp màn hình', this.commandShortcuts?.screenshot)
-      );
-      s.getElementById('hwFabCrop')?.setAttribute('data-tooltip-desc', t.capture?.desc || '');
+      s.getElementById('hwFabToggle')?.setAttribute(fabTitleAttr, toggleTitle);
+      s.getElementById('hwFabToggle')?.setAttribute(fabDescAttr, toggleDesc);
+      s.getElementById('hwFabCrop')?.setAttribute(fabTitleAttr, cropTitle);
+      s.getElementById('hwFabCrop')?.setAttribute(fabDescAttr, cropDesc);
+      if (this._silentMode) {
+        this.syncFabTooltips(true);
+      }
 
       s.getElementById('hwDrawerEdgeClose')?.setAttribute('data-tooltip-title', t.close?.title || 'Đóng chat panel');
       s.getElementById('hwDrawerEdgeClose')?.setAttribute('data-tooltip-desc', t.close?.desc || '');

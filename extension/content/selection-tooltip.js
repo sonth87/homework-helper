@@ -36,6 +36,10 @@ class SelectionTooltip {
 
     if (typeof chrome !== 'undefined' && chrome.storage?.onChanged) {
       chrome.storage.onChanged.addListener((changes, area) => {
+        if (area === 'local' && changes.silentMode && this.toolbar && this._lastRect) {
+          this.renderToolbar(this._lastRect);
+          return;
+        }
         if (area === 'local' && (changes.apiConfigs || changes.nanoDownloadState || changes.isNanoReady)) {
           // apiConfigs in particular can rewrite itself several times in quick
           // succession while an unrelated generation is in flight elsewhere on
@@ -170,14 +174,19 @@ class SelectionTooltip {
       toolbarLayout,
       uiLanguage = 'en',
       overlayTheme = 'auto',
+      silentMode = false,
     } = await Storage.get();
 
     // A newer render/removal happened while we were waiting on storage — abort so we
     // don't append a stale toolbar the current state has no reference to (orphaned node).
     if (epoch !== this.epoch) return;
 
+    const isSilent = !!silentMode;
+    const effectiveSize = isSilent ? 'compact' : toolbarSize;
     const dict = getSelectionTooltipI18n(uiLanguage);
-    const layout = normalizeToolbarLayout(toolbarLayout);
+    const layout = isSilent
+      ? [{ id: 'answer', area: 'main' }]
+      : normalizeToolbarLayout(toolbarLayout);
     // Whether every tool has been moved into the dropdown lane (Options >
     // Appearance drag-and-drop layout editor) — computed up front so both
     // the container class below and the innerHTML further down agree on it.
@@ -213,7 +222,7 @@ class SelectionTooltip {
     // With no main items, the bar has nothing left but the logo — drop the
     // pill chrome (background/border/shadow) so it reads as a bare icon
     // instead of an empty-looking pill (see .hw-tb-logo-only in tooltip.css).
-    this.toolbar.className = `hw-selection-toolbar size-${toolbarSize} theme-${resolvedTheme}${hasMainItems ? '' : ' hw-tb-logo-only'}${textIsDark ? ' hw-tb-text-light' : ''}`;
+    this.toolbar.className = `hw-selection-toolbar size-${effectiveSize} theme-${resolvedTheme}${hasMainItems ? '' : ' hw-tb-logo-only'}${textIsDark ? ' hw-tb-text-light' : ''}${isSilent ? ' hw-tb-silent' : ''}`;
 
     // Liquid Glass CSS Variables (avoids CSS opacity bug on backdrop-filter)
     this.toolbar.style.setProperty('--tb-alpha', `${(toolbarOpacity / 100).toFixed(2)}`);
@@ -265,20 +274,26 @@ class SelectionTooltip {
       ? `<span class="hw-tb-status-pill" title="${dict.nanoDownloadingTooltip || ''}">${Icons.download(11)}${this.nanoDownloadState?.percent != null ? ` ${this.nanoDownloadState.percent}%` : ''}</span>`
       : '';
 
-    // With every tool moved into the dropdown (drag-and-drop layout editor,
-    // Options > Appearance), the main bar has nothing to show but the logo
-    // and a "..." button that would just duplicate what the logo itself can
-    // trigger — so the chevron button is dropped and the logo becomes the
-    // hover-to-open trigger instead (see the mouseenter wiring below).
-    this.toolbar.innerHTML = `
-      <div class="hw-tb-logo${hasMainItems ? '' : ' hw-tb-logo-hoverable'}" id="hwTbLogo">${Icons.appLogo(hasMainItems ? 18 : 16)}</div>
-      ${statusPillHtml}
-      ${mainButtonsHtml}
-      ${hasMainItems ? `
-      <button class="hw-tb-btn hw-tb-more-btn" id="hwTbMoreBtn" title="${dict.more}">
-        ${Icons.chevronUp(14)}
-      </button>` : ''}
-    `;
+    // Silent Mode: compact toolbar, no extension logo, no "..." dropdown,
+    // only the Solve ("answer") button.
+    if (isSilent) {
+      this.toolbar.innerHTML = mainButtonsHtml;
+    } else {
+      // With every tool moved into the dropdown (drag-and-drop layout editor,
+      // Options > Appearance), the main bar has nothing to show but the logo
+      // and a "..." button that would just duplicate what the logo itself can
+      // trigger — so the chevron button is dropped and the logo becomes the
+      // hover-to-open trigger instead (see the mouseenter wiring below).
+      this.toolbar.innerHTML = `
+        <div class="hw-tb-logo${hasMainItems ? '' : ' hw-tb-logo-hoverable'}" id="hwTbLogo">${Icons.appLogo(hasMainItems ? 18 : 16)}</div>
+        ${statusPillHtml}
+        ${mainButtonsHtml}
+        ${hasMainItems ? `
+        <button class="hw-tb-btn hw-tb-more-btn" id="hwTbMoreBtn" title="${dict.more}">
+          ${Icons.chevronUp(14)}
+        </button>` : ''}
+      `;
+    }
 
     // Action button listeners
     this.toolbar.querySelectorAll('.hw-tb-btn[data-action]').forEach((btn) => {
@@ -290,29 +305,31 @@ class SelectionTooltip {
       });
     });
 
-    if (hasMainItems) {
-      // Expand More Menu
-      const moreBtn = this.toolbar.querySelector('#hwTbMoreBtn');
-      moreBtn.addEventListener('click', (e) => {
-        e.preventDefault();
-        e.stopPropagation();
-        this.toggleDropdown(rect);
-      });
-    } else {
-      // Hover the smiley logo itself to open the dropdown. Same "grace
-      // period before closing" idea as the disable submenu below. The
-      // dropdown is portalled out of this.toolbar now (see toggleDropdown()),
-      // so the close check also has to ask the dropdown itself whether the
-      // pointer is over it — it used to be enough to ask just the toolbar,
-      // back when the dropdown was one of its own descendants and :hover
-      // matched through the whole subtree.
-      const logo = this.toolbar.querySelector('#hwTbLogo');
-      logo.addEventListener('mouseenter', () => {
-        this.clearDropdownCloseTimer();
-        if (!this.dropdown) this.toggleDropdown(rect);
-      });
-      logo.addEventListener('mouseleave', () => this.scheduleDropdownClose());
-      this.toolbar.addEventListener('mouseleave', () => this.scheduleDropdownClose());
+    if (!isSilent) {
+      if (hasMainItems) {
+        // Expand More Menu
+        const moreBtn = this.toolbar.querySelector('#hwTbMoreBtn');
+        moreBtn.addEventListener('click', (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          this.toggleDropdown(rect);
+        });
+      } else {
+        // Hover the smiley logo itself to open the dropdown. Same "grace
+        // period before closing" idea as the disable submenu below. The
+        // dropdown is portalled out of this.toolbar now (see toggleDropdown()),
+        // so the close check also has to ask the dropdown itself whether the
+        // pointer is over it — it used to be enough to ask just the toolbar,
+        // back when the dropdown was one of its own descendants and :hover
+        // matched through the whole subtree.
+        const logo = this.toolbar.querySelector('#hwTbLogo');
+        logo.addEventListener('mouseenter', () => {
+          this.clearDropdownCloseTimer();
+          if (!this.dropdown) this.toggleDropdown(rect);
+        });
+        logo.addEventListener('mouseleave', () => this.scheduleDropdownClose());
+        this.toolbar.addEventListener('mouseleave', () => this.scheduleDropdownClose());
+      }
     }
 
     getSharedShadowRoot().appendChild(this.toolbar);

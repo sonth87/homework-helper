@@ -2,12 +2,14 @@
  * Shadow DOM Rich Tooltips Engine
  */
 
+import { Storage } from '../../shared/storage.js';
 import { attachLiquidGlassRefraction } from '../../shared/liquid-glass-refraction.js';
 
 export class OverlayRichTooltips {
   constructor(shadow) {
     this.shadow = shadow;
     this.suppressed = false;
+    this.silentMode = false;
     this.init();
   }
 
@@ -18,7 +20,28 @@ export class OverlayRichTooltips {
     if (value) this.hideTooltip?.();
   }
 
+  setSilentMode(value) {
+    this.silentMode = !!value;
+    if (this.silentMode) this.hideTooltip?.();
+  }
+
+  isFabTooltipTarget(el) {
+    return !!(el && (el.id === 'hwFabCrop' || el.id === 'hwFabToggle' || el.closest('#hwFabContainer')));
+  }
+
   init() {
+    Storage.get(['silentMode']).then(({ silentMode = false }) => {
+      this.setSilentMode(silentMode);
+    });
+
+    if (typeof chrome !== 'undefined' && chrome.storage?.onChanged) {
+      chrome.storage.onChanged.addListener((changes, area) => {
+        if (area === 'local' && changes.silentMode) {
+          this.setSilentMode(changes.silentMode.newValue);
+        }
+      });
+    }
+
     let tooltipEl = this.shadow.getElementById('hwTooltipPopup');
     if (!tooltipEl) {
       tooltipEl = document.createElement('div');
@@ -32,6 +55,7 @@ export class OverlayRichTooltips {
     }
 
     const showTooltip = (el) => {
+      if (this.silentMode && this.isFabTooltipTarget(el)) return;
       const title = el.getAttribute('data-tooltip-title') || el.getAttribute('title');
       const desc = el.getAttribute('data-tooltip-desc') || '';
       if (!title && !desc) return;
@@ -72,15 +96,19 @@ export class OverlayRichTooltips {
 
     const hideTooltip = () => {
       tooltipEl.classList.remove('show');
+      tooltipEl.style.display = 'none';
     };
     this.hideTooltip = hideTooltip;
 
     this.shadow.addEventListener('mouseover', (e) => {
       if (this.suppressed) return;
-      const target = e.target.closest('[data-tooltip-title]');
-      if (target) {
-        showTooltip(target);
+      const target = e.target.closest?.('[data-tooltip-title]');
+      if (!target) return;
+      if (this.silentMode && this.isFabTooltipTarget(target)) {
+        hideTooltip();
+        return;
       }
+      showTooltip(target);
     });
 
     this.shadow.addEventListener('mouseout', (e) => {

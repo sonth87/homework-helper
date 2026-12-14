@@ -33,7 +33,7 @@ const SETTINGS_KEYS = [
   'hoverTranslateOpacity', 'hoverTranslateBlur', 'hoverTranslateFontSize', 'hoverTranslateMaxWidth', 'hoverTranslateTheme',
   'hoverTranslateHighlight', 'hoverTranslateHighlightColor', 'hoverTranslateHighlightOpacity', 'hoverTranslateHighlightStyle',
   'hoverTranslateAnimation', 'outputLanguage', 'disabledSites', 'uiLanguage', 'overlayTheme',
-  'toolbarTheme', 'toolbarOpacity', 'toolbarBlur',
+  'toolbarTheme', 'toolbarOpacity', 'toolbarBlur', 'silentMode',
 ];
 
 const MODIFIER_EVENT_KEYS = { ctrl: 'ctrlKey', shift: 'shiftKey', alt: 'altKey', meta: 'metaKey' };
@@ -520,29 +520,20 @@ class HoverTranslate {
     this.removeTooltip();
     this._spokenText = sourceText;
 
-    // 'auto' isn't a skin of its own — same resolution as the Selection
-    // Toolbar's own toolbarTheme (content/selection-tooltip.js) — tooltip.css
-    // only ever styled glass-light (the default look) and a .theme-glass-dark
-    // override, so pick whichever matches the OS's current preference.
-    const htTheme = this.settings.hoverTranslateTheme || 'glass-light';
-    const resolvedHtTheme = htTheme === 'auto'
-      ? (matchMedia('(prefers-color-scheme: dark)').matches ? 'glass-dark' : 'glass-light')
-      : htTheme;
-    // Text/icon colour is a SEPARATE decision from the background above —
-    // same overlayTheme-driven relationship .hw-selection-toolbar's own
-    // hw-tb-text-light has to toolbarTheme (see its comment in
-    // content/selection-tooltip.js), and popupCardTheme's text has to
-    // .hw-solution-card. An explicit 'glass-light'/'glass-dark' htTheme
-    // choice still wins outright; any accent colour (or 'auto') defers to
-    // overlayTheme instead of always forcing white.
+    const isSilent = !!this.settings.silentMode;
     const overlayTheme = this.settings.overlayTheme || 'auto';
+    const overlayIsDark = overlayTheme === 'dark'
+      || (overlayTheme === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches);
+
+    const htTheme = isSilent ? 'auto' : (this.settings.hoverTranslateTheme || 'glass-light');
+    const resolvedHtTheme = htTheme === 'auto'
+      ? (overlayIsDark ? 'glass-dark' : 'glass-light')
+      : htTheme;
     const textIsDark = htTheme === 'glass-dark'
-      || (htTheme !== 'glass-light'
-        && (overlayTheme === 'dark'
-          || (overlayTheme === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches)));
+      || (htTheme !== 'glass-light' && overlayIsDark);
 
     const tip = document.createElement('div');
-    tip.className = `hw-hover-translate-tip theme-${resolvedHtTheme}${textIsDark ? ' hw-tb-text-light' : ''}`;
+    tip.className = `hw-hover-translate-tip theme-${resolvedHtTheme}${textIsDark ? ' hw-tb-text-light' : ''}${isSilent ? ' hw-ht-silent' : ''}`;
     tip.style.setProperty('--ht-alpha', ((this.settings.hoverTranslateOpacity ?? 90) / 100).toFixed(2));
     tip.style.setProperty('--ht-blur', `${this.settings.hoverTranslateBlur ?? 6}px`);
     tip.style.setProperty('--ht-base-rgb', textIsDark ? '15, 23, 42' : '255, 255, 255');
@@ -798,22 +789,25 @@ class HoverTranslate {
   applySelectionIndicatorTheme(indicator) {
     if (!indicator) return;
 
-    // Uses "Chủ đề màu Tooltip" (hoverTranslateTheme)
-    const htTheme = this.settings.hoverTranslateTheme || 'glass-light';
-    const resolvedHtTheme = htTheme === 'auto'
-      ? (matchMedia('(prefers-color-scheme: dark)').matches ? 'glass-dark' : 'glass-light')
-      : htTheme;
+    const isSilent = !!this.settings.silentMode;
     const overlayTheme = this.settings.overlayTheme || 'auto';
+    const overlayIsDark = overlayTheme === 'dark'
+      || (overlayTheme === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches);
+
+    // Uses "Chủ đề màu Tooltip" (hoverTranslateTheme), respecting overlayTheme
+    // when set to 'auto' (and stripping accent colors in Silent Mode).
+    const htTheme = isSilent ? 'auto' : (this.settings.hoverTranslateTheme || 'glass-light');
+    const resolvedHtTheme = htTheme === 'auto'
+      ? (overlayIsDark ? 'glass-dark' : 'glass-light')
+      : htTheme;
     const textIsDark = htTheme === 'glass-dark'
-      || (htTheme !== 'glass-light'
-        && (overlayTheme === 'dark'
-          || (overlayTheme === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches)));
+      || (htTheme !== 'glass-light' && overlayIsDark);
     const htAlpha = ((this.settings.hoverTranslateOpacity ?? 90) / 100).toFixed(2);
     const htBlur = `${this.settings.hoverTranslateBlur ?? 6}px`;
     const htBaseRgb = textIsDark ? '15, 23, 42' : '255, 255, 255';
 
     const isShowing = indicator.classList.contains('show');
-    indicator.className = `hw-ht-selection-indicator theme-${resolvedHtTheme}${textIsDark ? ' hw-tb-text-light' : ''}${isShowing ? ' show' : ''}`;
+    indicator.className = `hw-ht-selection-indicator theme-${resolvedHtTheme}${textIsDark ? ' hw-tb-text-light' : ''}${isSilent ? ' hw-ht-silent' : ''}${isShowing ? ' show' : ''}`;
     indicator.style.setProperty('--ht-alpha', htAlpha);
     indicator.style.setProperty('--ht-blur', htBlur);
     indicator.style.setProperty('--ht-base-rgb', htBaseRgb);

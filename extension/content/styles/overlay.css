@@ -122,7 +122,7 @@
   pointer-events: none;
 }
 
-.hw-fab-container:hover,
+.hw-fab-container.hw-fab-revealed,
 .hw-fab-container.hw-fab-static,
 .hw-fab-container.hw-fab-dragging {
   pointer-events: auto;
@@ -165,7 +165,11 @@
   transform: translateY(-50%) scaleX(-1);
 }
 
-.hw-fab-container:hover .hw-fab-edge-arc,
+.hw-fab-container.hw-fab-silent .hw-fab-edge-arc {
+  opacity: 0.3;
+}
+
+.hw-fab-container.hw-fab-revealed .hw-fab-edge-arc,
 .hw-fab-container.hw-fab-static .hw-fab-edge-arc,
 .hw-fab-container.hw-fab-dragging .hw-fab-edge-arc {
   opacity: 0;
@@ -183,7 +187,7 @@
   transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.2s ease;
 }
 
-.hw-fab-container:hover .hw-fab-inner {
+.hw-fab-container.hw-fab-revealed .hw-fab-inner {
   transform: translateX(-10px);
   opacity: 1;
   pointer-events: auto;
@@ -194,10 +198,15 @@
   transform: translateX(calc(-100% - 8px));
 }
 
-.hw-fab-container.hw-fab-dock-left:hover .hw-fab-inner {
+.hw-fab-container.hw-fab-dock-left.hw-fab-revealed .hw-fab-inner {
   transform: translateX(10px);
   opacity: 1;
   pointer-events: auto;
+}
+
+.hw-fab-container.hw-fab-silent.hw-fab-revealed .hw-fab-inner,
+.hw-fab-container.hw-fab-silent.hw-fab-dock-left.hw-fab-revealed .hw-fab-inner {
+  opacity: 0.6;
 }
 
 /* "Tự động ẩn" (Auto-hide) setting turned OFF — the cluster stays fully
@@ -236,7 +245,7 @@
   width: 36px;
   height: 36px;
   border-radius: 50%;
-  background: rgba(var(--hw-glass-rgb), var(--hw-fab-alpha, 0.9));
+  background: rgba(var(--hw-glass-rgb), calc(var(--hw-fab-alpha, 0.9) * 0.72));
   /* No url(#...) here on purpose — this element's own per-instance
      refraction filter is set inline by attachLiquidGlassRefraction()
      (see content/overlay.js / minimized-card.js), which always wins over
@@ -244,13 +253,13 @@
      frame before that JS runs. */
   backdrop-filter: blur(var(--hw-fab-blur, 8px)) saturate(180%);
   -webkit-backdrop-filter: blur(var(--hw-fab-blur, 8px)) saturate(180%);
-  border: 1px solid rgba(255, 255, 255, 0.6);
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.12), inset 0 0 0 1px rgba(255, 255, 255, 0.3);
+  border: 1px solid rgba(148, 163, 184, 0.35);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.12), inset 0 0 0 1px rgba(255, 255, 255, 0.22);
   display: flex;
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  color: var(--hw-accent);
+  color: var(--hw-text-main);
   transition: transform 0.15s ease, background 0.15s ease, box-shadow 0.15s ease;
 }
 
@@ -261,25 +270,25 @@
   z-index: 0;
   pointer-events: none;
   border-radius: inherit;
-  background: linear-gradient(135deg, rgba(255, 255, 255, 0.4) 0%, rgba(255, 255, 255, 0.04) 15%, rgba(255, 255, 255, 0) 25%);
-  box-shadow: inset 0 0 6px rgba(255, 255, 255, 0.2);
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.32) 0%, rgba(255, 255, 255, 0.04) 15%, rgba(255, 255, 255, 0) 25%);
+  box-shadow: inset 0 0 6px rgba(255, 255, 255, 0.16);
 }
 
 .hw-fab-btn:hover {
   transform: scale(1.08);
-  background: rgba(var(--hw-glass-rgb), 0.98);
-  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.18);
+  background: rgba(var(--hw-glass-rgb), min(0.88, calc(var(--hw-fab-alpha, 0.9) * 0.85)));
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.16);
 }
 
 .hw-fab-btn.hw-fab-primary {
-  background: rgba(2, 132, 199, var(--hw-fab-alpha, 1));
-  color: #ffffff;
-  border: 1px solid rgba(255, 255, 255, 0.4);
-  box-shadow: 0 4px 16px rgba(2, 132, 199, 0.35);
+  background: rgba(var(--hw-glass-rgb), calc(var(--hw-fab-alpha, 0.9) * 0.72));
+  color: var(--hw-accent);
+  border: 1px solid rgba(148, 163, 184, 0.35);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.12), inset 0 0 0 1px rgba(255, 255, 255, 0.22);
 }
 
 .hw-fab-btn.hw-fab-primary:hover {
-  background: #0369a1;
+  background: rgba(var(--hw-glass-rgb), min(0.88, calc(var(--hw-fab-alpha, 0.9) * 0.85)));
 }
 
 /* Size Variants */
@@ -296,6 +305,309 @@
 .hw-fab-container.hw-fab-size-large .hw-fab-btn {
   width: 42px;
   height: 42px;
+}
+
+/* Smaller monochrome Model Settings button — shown ONLY below the 2 main
+   floating buttons while Silent Mode is active. */
+.hw-fab-btn.hw-fab-mini-model {
+  display: none;
+  align-self: center;
+  width: 24px;
+  height: 24px;
+  background: rgba(var(--hw-glass-rgb), calc(var(--hw-fab-alpha, 0.9) * 0.72));
+  color: var(--hw-text-muted);
+  border: 1px solid rgba(148, 163, 184, 0.35);
+  box-shadow: none;
+}
+
+.hw-fab-btn.hw-fab-mini-model::before {
+  display: none;
+}
+
+.hw-fab-btn.hw-fab-mini-model:hover {
+  transform: scale(1.06);
+  color: var(--hw-text-main);
+  box-shadow: none;
+}
+
+.hw-fab-container.hw-fab-silent .hw-fab-btn.hw-fab-mini-model {
+  display: flex;
+}
+
+.hw-fab-container.hw-fab-size-tiny .hw-fab-btn.hw-fab-mini-model {
+  width: 16px;
+  height: 16px;
+}
+
+.hw-fab-container.hw-fab-size-small .hw-fab-btn.hw-fab-mini-model {
+  width: 20px;
+  height: 20px;
+}
+
+.hw-fab-container.hw-fab-size-large .hw-fab-btn.hw-fab-mini-model {
+  width: 28px;
+  height: 28px;
+}
+
+/* ========================================================= */
+/* Silent Mode Minimal Bottom-Right Model Settings Popup     */
+/* ========================================================= */
+.hw-silent-model-popup {
+  position: fixed;
+  right: 16px;
+  bottom: 50px;
+  z-index: 2147483635;
+  width: 220px;
+  max-height: 260px;
+  display: none;
+  flex-direction: column;
+  background: rgba(var(--hw-glass-rgb), 0.52);
+  backdrop-filter: blur(14px) saturate(180%);
+  -webkit-backdrop-filter: blur(14px) saturate(180%);
+  color: var(--hw-text-main);
+  border: 1px solid rgba(148, 163, 184, 0.2);
+  border-radius: 10px;
+  box-shadow: none;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  font-size: 11px;
+  line-height: 1.3;
+  overflow: hidden;
+  user-select: none;
+}
+
+.hw-silent-model-popup > * {
+  position: relative;
+  z-index: 1;
+}
+
+.hw-sm-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 6px 8px 3px;
+}
+
+.hw-sm-title {
+  font-size: 10.5px;
+  font-weight: 600;
+  color: var(--hw-text-muted);
+}
+
+.hw-sm-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.hw-sm-icon-btn {
+  width: 19px;
+  height: 19px;
+  padding: 0;
+  border: none;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--hw-text-muted);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.hw-sm-icon-btn:hover,
+.hw-sm-icon-btn.is-active {
+  background: rgba(148, 163, 184, 0.2);
+  color: var(--hw-text-main);
+}
+
+.hw-sm-list {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding: 4px 6px;
+  overflow-y: auto;
+  max-height: 165px;
+}
+
+.hw-sm-empty {
+  padding: 8px 4px;
+  text-align: center;
+  color: var(--hw-text-muted);
+  font-size: 10.5px;
+}
+
+.hw-sm-row {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 3px;
+  border-radius: 5px;
+}
+
+.hw-sm-row:hover {
+  background: rgba(148, 163, 184, 0.14);
+}
+
+.hw-sm-check {
+  margin: 0;
+  width: 11px;
+  height: 11px;
+  flex: 0 0 auto;
+  cursor: pointer;
+  accent-color: var(--hw-text-muted);
+}
+
+.hw-sm-model-input {
+  flex: 1;
+  min-width: 0;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--hw-text-main);
+  font-family: inherit;
+  font-size: 10.5px;
+  padding: 2px 4px;
+  outline: none;
+  text-overflow: ellipsis;
+}
+
+.hw-sm-model-input:hover,
+.hw-sm-model-input:focus {
+  border-color: rgba(148, 163, 184, 0.35);
+  background: rgba(var(--hw-glass-rgb), 0.55);
+}
+
+.hw-sm-del {
+  flex: 0 0 auto;
+  width: 15px;
+  height: 15px;
+  padding: 0;
+  border: none;
+  border-radius: 3px;
+  background: transparent;
+  color: var(--hw-text-muted);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  opacity: 0;
+}
+
+.hw-sm-row:hover .hw-sm-del {
+  opacity: 0.7;
+}
+
+.hw-sm-del:hover {
+  opacity: 1 !important;
+  color: var(--hw-text-main);
+  background: rgba(148, 163, 184, 0.22);
+}
+
+.hw-sm-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 6px 8px;
+}
+
+.hw-sm-add-row {
+  display: flex;
+  gap: 4px;
+}
+
+.hw-sm-input,
+.hw-sm-textarea {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  padding: 3px 6px;
+  border: 1px solid rgba(148, 163, 184, 0.2);
+  border-radius: 5px;
+  background: rgba(148, 163, 184, 0.08);
+  color: var(--hw-text-main);
+  font-family: inherit;
+  font-size: 10.5px;
+  outline: none;
+}
+
+/* Visually masks the API key like a password field without using
+   type="password", which otherwise triggers macOS iCloud Passwords /
+   browser password-manager autofill popups on focus. */
+.hw-sm-secret {
+  -webkit-text-security: disc;
+}
+
+.hw-sm-textarea {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 10px;
+  resize: none;
+  line-height: 1.35;
+}
+
+.hw-sm-add-row select.hw-sm-input {
+  flex: 0 0 70px;
+}
+
+.hw-sm-imp-status {
+  font-size: 10px;
+  color: var(--hw-text-muted);
+  min-height: 12px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.hw-sm-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px;
+}
+
+.hw-sm-btn {
+  padding: 2px 7px;
+  border-radius: 5px;
+  border: none;
+  background: rgba(148, 163, 184, 0.12);
+  color: var(--hw-text-muted);
+  font-family: inherit;
+  font-size: 10px;
+  cursor: pointer;
+}
+
+.hw-sm-btn:hover {
+  color: var(--hw-text-main);
+  background: rgba(148, 163, 184, 0.22);
+}
+
+.hw-sm-btn-primary {
+  background: rgba(148, 163, 184, 0.22);
+  color: var(--hw-text-main);
+  font-weight: 600;
+}
+
+.hw-sm-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 3px 8px 6px;
+}
+
+.hw-sm-footer-label {
+  font-size: 10px;
+  color: var(--hw-text-muted);
+}
+
+.hw-sm-select {
+  padding: 2px 6px;
+  border: none;
+  border-radius: 5px;
+  background: rgba(148, 163, 184, 0.1);
+  color: var(--hw-text-main);
+  font-family: inherit;
+  font-size: 10px;
+  outline: none;
+  cursor: pointer;
 }
 
 /* ========================================================= */

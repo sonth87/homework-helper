@@ -416,16 +416,15 @@ export class AppearanceTab {
             btn.style.width = '34px';
             btn.style.height = '34px';
           }
-          // .prev-fab-primary mirrors .hw-fab-btn.hw-fab-primary in
-          // overlay.css, which hardcodes cyber-blue regardless of any theme
-          // setting — not a --hw-glass-rgb consumer, so it never needs
-          // effectiveOverlayDark. The plain FAB does read --hw-glass-rgb
-          // (theme-reactive) in the real thing, so it does.
-          btn.style.background = btn.classList.contains('prev-fab-primary')
-            ? `rgba(2, 132, 199, ${fabAlpha})`
-            : effectiveOverlayDark
-              ? `rgba(15, 23, 42, ${fabAlpha})`
-              : `rgba(255, 255, 255, ${fabAlpha})`;
+          // All floating buttons follow the active light/dark glass theme
+          // with translucent opacity (matching .hw-fab-btn in overlay.css).
+          const effectiveFabAlpha = (parseFloat(fabAlpha) * 0.72).toFixed(2);
+          btn.style.background = effectiveOverlayDark
+            ? `rgba(15, 23, 42, ${effectiveFabAlpha})`
+            : `rgba(255, 255, 255, ${effectiveFabAlpha})`;
+          btn.style.color = btn.classList.contains('prev-fab-primary')
+            ? (effectiveOverlayDark ? '#38bdf8' : '#0284c7')
+            : (effectiveOverlayDark ? '#f8fafc' : '#0f172a');
         });
         prevFabCropGlass?.refresh();
         prevFabToggleGlass?.refresh();
@@ -1053,17 +1052,36 @@ export class AppearanceTab {
         if (changes.enableFloatingButton && checkFab &&
           checkFab.checked !== changes.enableFloatingButton.newValue) {
           checkFab.checked = changes.enableFloatingButton.newValue;
-          checkFab.dispatchEvent(new Event('change'));
+          setSubDimmed(fabSettingsSub, !checkFab.checked);
+          updatePreview();
         }
         if (changes.enableTextTooltip && checkToolbarEnableInline &&
           checkToolbarEnableInline.checked !== changes.enableTextTooltip.newValue) {
           checkToolbarEnableInline.checked = changes.enableTextTooltip.newValue;
-          checkToolbarEnableInline.dispatchEvent(new Event('change'));
+          setSubDimmed(toolbarSettingsSub, !checkToolbarEnableInline.checked);
+          const generalCheck = document.getElementById('optCheckTooltip');
+          if (generalCheck) generalCheck.checked = checkToolbarEnableInline.checked;
         }
         if (changes.enableHoverTranslate && checkHoverTranslateInline &&
           checkHoverTranslateInline.checked !== changes.enableHoverTranslate.newValue) {
           checkHoverTranslateInline.checked = changes.enableHoverTranslate.newValue;
-          checkHoverTranslateInline.dispatchEvent(new Event('change'));
+          setSubDimmed(hoverSettingsSub, !checkHoverTranslateInline.checked);
+          const generalCheck = document.getElementById('optCheckHoverTranslate');
+          if (generalCheck) generalCheck.checked = checkHoverTranslateInline.checked;
+        }
+        if (changes.popupCardSize && popupCardSizeSelect &&
+          popupCardSizeSelect.value !== changes.popupCardSize.newValue) {
+          popupCardSizeSelect.value = changes.popupCardSize.newValue;
+          updatePreview();
+        }
+        if (changes.toolbarSize && toolbarSizeSelect &&
+          toolbarSizeSelect.value !== changes.toolbarSize.newValue) {
+          toolbarSizeSelect.value = changes.toolbarSize.newValue;
+          updatePreview();
+        }
+        if (changes.enableFormsAdapter) {
+          const generalForms = document.getElementById('optCheckForms');
+          if (generalForms) generalForms.checked = changes.enableFormsAdapter.newValue !== false;
         }
       });
     }

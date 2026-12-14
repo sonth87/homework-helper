@@ -84,6 +84,23 @@ Nếu bạn muốn giải các bài toán có hình vẽ hình học phức tạ
 
 ---
 
+### 📥 Import key hàng loạt
+Thay vì điền tay, bấm nút **Import** (có ở trang Cài đặt → AI Providers, modal cấu hình AI Models & API Keys trên trang web và trong Side Panel). Bạn có thể:
+- **Dán trực tiếp** JSON hoặc một lệnh `curl` mẫu của nhà cung cấp.
+- **Chọn file `.json`** từ máy.
+- **Tải từ link** trỏ tới file JSON.
+
+Định dạng JSON chấp nhận một đối tượng, một danh sách, hoặc `{ "apiConfigs": [...] }`:
+```json
+[
+  { "provider": "custom", "baseUrl": "https://example.com/v1", "apiKey": "sk-...", "model": "ten-model", "label": "Gateway của tôi" },
+  { "provider": "gemini", "apiKey": "AIza..." }
+]
+```
+Có `baseUrl` mà không ghi `provider` thì được xem là Custom. Key trùng (cùng provider, URL, key, model) sẽ bị bỏ qua.
+
+---
+
 ## 3. Quản lý Nhiều Key & Cân bằng Tải Tự động
 
 Tiện ích cho phép bạn thêm **nhiều API Key cùng lúc** (Ví dụ: 3 key Gemini miễn phí từ 3 tài khoản Google khác nhau):

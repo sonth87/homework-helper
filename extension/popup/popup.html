@@ -20,6 +20,7 @@
         </div>
       </div>
       <div class="pop-header-actions">
+        <button class="pop-icon-btn" id="popBtnSilent" title="Silent Mode"></button>
         <button class="pop-icon-btn" id="popBtnHistory" title="History"></button>
         <button class="pop-icon-btn" id="popBtnShortcuts" title="Keyboard Shortcuts"></button>
         <button class="pop-icon-btn" id="popBtnOptions" title="Settings"></button>
@@ -121,6 +122,10 @@
 
       <!-- Feature toggles -->
       <div class="pop-toggles">
+        <label class="pop-toggle-row">
+          <span id="popLabelSilent">Silent Mode</span>
+          <input type="checkbox" id="popToggleSilent">
+        </label>
         <label class="pop-toggle-row">
           <span id="popLabelForms">Google Forms Assistant</span>
           <input type="checkbox" id="popToggleForms" checked>

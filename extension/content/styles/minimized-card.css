@@ -118,37 +118,131 @@
   border-color: rgba(239, 68, 68, 0.7);
 }
 
-/* Small close button — hidden until hovering the circle, per the "cực kỳ
-   đơn giản" brief: no persistent chrome on a control that's supposed to
-   almost disappear into the corner of the page. */
-.hw-mini-close {
-  position: absolute;
-  top: -10px;
-  right: -10px;
-  width: 12px;
-  height: 12px;
-  border-radius: 50%;
-  display: inline-flex;
+/* Silent Mode: ultra-discreet light-gray ring — no periodic idle pulse,
+   no hover ripple, no box-shadow, no glass tint. */
+.hw-mini-circle.hw-mini-silent {
+  border: 2px solid rgba(148, 163, 184, 0.45);
+  box-shadow: none;
+  background: transparent;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+.hw-mini-circle.hw-mini-silent:hover {
+  transform: none;
+  box-shadow: none;
+}
+
+.hw-mini-circle.hw-mini-silent::before,
+.hw-mini-circle.hw-mini-silent::after {
+  display: none !important;
+  animation: none !important;
+}
+
+.hw-mini-circle.hw-mini-silent.hw-mini-loading {
+  border-color: rgba(148, 163, 184, 0.2);
+  border-top-color: rgba(148, 163, 184, 0.65);
+}
+
+.hw-mini-circle.hw-mini-silent.hw-mini-done {
+  border-color: rgba(148, 163, 184, 0.45);
+}
+
+.hw-mini-circle.hw-mini-silent.hw-mini-error {
+  border-color: rgba(148, 163, 184, 0.55);
+}
+
+/* Dragging cursor & edge-docked tiny half-arc (same scale as the 18px circle) */
+.hw-mini-circle.hw-mini-dragging {
+  cursor: grabbing;
+  transition: none;
+}
+
+.hw-mini-edge-arc {
+  display: none;
   align-items: center;
   justify-content: center;
-  padding: 0;
-  border: none;
-  background: #475569;
-  color: #ffffff;
-  opacity: 0;
-  transform: scale(0.7);
-  transition: opacity 0.12s ease, transform 0.12s ease, background 0.12s ease;
+  width: 10px;
+  height: 20px;
+  opacity: 0.55;
   pointer-events: none;
+  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.35)) drop-shadow(0 0 1px rgba(255, 255, 255, 0.5));
 }
 
-.hw-mini-circle:hover .hw-mini-close {
-  opacity: 0.5;
-  transform: scale(1);
-  pointer-events: auto;
+.hw-mini-circle.hw-mini-silent .hw-mini-edge-arc {
+  opacity: 0.3;
 }
 
-.hw-mini-close:hover {
-  background: #ef4444;
+.hw-mini-edge-arc svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.hw-mini-circle.hw-mini-edge-left,
+.hw-mini-circle.hw-mini-edge-right,
+.hw-mini-circle.hw-mini-edge-top,
+.hw-mini-circle.hw-mini-edge-bottom {
+  border: none !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  animation: none !important;
+  transform: none !important;
+}
+
+.hw-mini-circle.hw-mini-edge-left::before,
+.hw-mini-circle.hw-mini-edge-left::after,
+.hw-mini-circle.hw-mini-edge-right::before,
+.hw-mini-circle.hw-mini-edge-right::after,
+.hw-mini-circle.hw-mini-edge-top::before,
+.hw-mini-circle.hw-mini-edge-top::after,
+.hw-mini-circle.hw-mini-edge-bottom::before,
+.hw-mini-circle.hw-mini-edge-bottom::after {
+  display: none !important;
+  animation: none !important;
+}
+
+.hw-mini-circle.hw-mini-edge-left,
+.hw-mini-circle.hw-mini-edge-right {
+  width: 14px;
+  height: 22px;
+}
+
+.hw-mini-circle.hw-mini-edge-top,
+.hw-mini-circle.hw-mini-edge-bottom {
+  width: 22px;
+  height: 14px;
+}
+
+.hw-mini-circle.hw-mini-edge-left .hw-mini-edge-arc,
+.hw-mini-circle.hw-mini-edge-right .hw-mini-edge-arc,
+.hw-mini-circle.hw-mini-edge-top .hw-mini-edge-arc,
+.hw-mini-circle.hw-mini-edge-bottom .hw-mini-edge-arc {
+  display: flex;
+}
+
+.hw-mini-circle.hw-mini-edge-left .hw-mini-edge-arc {
+  transform: scaleX(-1);
+}
+
+.hw-mini-circle.hw-mini-edge-top .hw-mini-edge-arc {
+  transform: rotate(-90deg);
+}
+
+.hw-mini-circle.hw-mini-edge-bottom .hw-mini-edge-arc {
+  transform: rotate(90deg);
+}
+
+.hw-mini-circle.hw-mini-loading .hw-mini-edge-arc {
+  animation: hwMiniArcPulse 1s ease-in-out infinite;
+}
+
+@keyframes hwMiniArcPulse {
+  0%, 100% { opacity: 0.22; }
+  50% { opacity: 0.82; }
 }
 
 /* The hover-revealed result preview. No header, no footer, no title —
@@ -377,10 +471,47 @@
    "chỉ icon, không màu background" brief for this stripped-down popup. */
 .hw-mini-popup-actions {
   display: flex;
+  align-items: center;
   gap: 10px;
   margin-top: 4px;
   padding-top: 4px;
   border-top: 1px solid var(--hw-border-color);
+}
+
+.hw-mini-popup-close {
+  margin-left: auto;
+}
+
+.hw-mini-capture {
+  display: none;
+}
+
+/* Silent Mode: flat neutral glass popup — no accent color tint, no shadow,
+   no bevel highlight, no divider line; hide mode switcher, listen, and copy,
+   keeping only the new-capture button and close button. */
+.hw-mini-popup.hw-mini-silent {
+  background: rgba(var(--hw-glass-rgb), 0.58) !important;
+  border: 1px solid rgba(148, 163, 184, 0.2) !important;
+  border-radius: 10px;
+  box-shadow: none !important;
+}
+
+.hw-mini-popup.hw-mini-silent::before {
+  display: none;
+}
+
+.hw-mini-popup.hw-mini-silent .hw-mini-popup-actions {
+  border-top: none;
+}
+
+.hw-mini-popup.hw-mini-silent .hw-mini-mode-switch,
+.hw-mini-popup.hw-mini-silent .hw-mini-listen,
+.hw-mini-popup.hw-mini-silent .hw-mini-copy {
+  display: none !important;
+}
+
+.hw-mini-popup.hw-mini-silent .hw-mini-capture {
+  display: inline-flex;
 }
 
 .hw-mini-icon-btn {

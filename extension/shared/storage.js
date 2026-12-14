@@ -29,13 +29,13 @@ export const DEFAULT_PROVIDERS = [
     id: "gemini",
     name: "Google Gemini",
     models: [
-      { id: "gemini-3.7-flash", name: "Gemini 3.7 Flash" },
+      { id: "gemini-4-carbon", name: "Gemini 4 Carbon" },
+      { id: "gemini-4-neon", name: "Gemini 4 Neon" },
+      { id: "gemini-4-hydrogen", name: "Gemini 4 Hydrogen" },
+      { id: "gemini-3.8-flash", name: "Gemini 3.8 Flash" },
       { id: "gemini-3.6-flash", name: "Gemini 3.6 Flash" },
-      { id: "gemini-3.5-flash", name: "Gemini 3.5 Flash" },
-      { id: "gemini-3.1-pro-preview", name: "Gemini 3.1 Pro" },
       { id: "gemini-3.5-flash-lite", name: "Gemini 3.5 Flash Lite" },
-      { id: "gemini-2.5-flash", name: "Gemini 2.5 Flash" },
-      { id: "gemini-2.5-pro", name: "Gemini 2.5 Pro" },
+      { id: "gemini-3.1-pro-preview", name: "Gemini 3.1 Pro" },
     ],
     defaultBaseUrl: "https://generativelanguage.googleapis.com/v1beta",
     requiresBaseUrl: false,
@@ -61,12 +61,14 @@ export const DEFAULT_PROVIDERS = [
     id: "claude",
     name: "Anthropic Claude",
     models: [
+      { id: "claude-fable-5-2", name: "Claude Fable 5.2" },
+      { id: "claude-opus-5-5", name: "Claude Opus 5.5" },
+      { id: "claude-sonnet-5-5", name: "Claude Sonnet 5.5" },
+      { id: "claude-haiku-5-5", name: "Claude Haiku 5.5" },
       { id: "claude-fable-5", name: "Claude Fable 5" },
       { id: "claude-opus-5", name: "Claude Opus 5" },
       { id: "claude-sonnet-5", name: "Claude Sonnet 5" },
       { id: "claude-haiku-4-5", name: "Claude Haiku 4.5" },
-      { id: "claude-3-7-sonnet-20250219", name: "Claude 3.7 Sonnet" },
-      { id: "claude-3-5-sonnet-20241022", name: "Claude 3.5 Sonnet" },
     ],
     defaultBaseUrl: "https://api.anthropic.com/v1",
     requiresBaseUrl: false,
@@ -77,9 +79,7 @@ export const DEFAULT_PROVIDERS = [
     name: "DeepSeek",
     models: [
       { id: "deepseek-v4-pro", name: "DeepSeek V4 Pro" },
-      { id: "deepseek-v4-flash", name: "DeepSeek V4 Flash" },
-      { id: "deepseek-chat", name: "DeepSeek V3" },
-      { id: "deepseek-reasoner", name: "DeepSeek R1" },
+      { id: "deepseek-flash", name: "DeepSeek V4.1 Flash" },
     ],
     defaultBaseUrl: "https://api.deepseek.com/v1",
     requiresBaseUrl: false,
@@ -91,9 +91,6 @@ export const DEFAULT_PROVIDERS = [
     models: [
       { id: "openai/gpt-oss-120b", name: "GPT-OSS 120B" },
       { id: "openai/gpt-oss-20b", name: "GPT-OSS 20B" },
-      { id: "qwen/qwen3.6-27b", name: "Qwen 3.6 27B" },
-      { id: "llama-3.3-70b-versatile", name: "Llama 3.3 70B" },
-      { id: "llama-3.1-8b-instant", name: "Llama 3.1 8B Instant" },
     ],
     defaultBaseUrl: "https://api.groq.com/openai/v1",
     requiresBaseUrl: false,
@@ -432,6 +429,8 @@ export const DEFAULT_SETTINGS = {
   enableFormsAdapter: true,
   enableTextTooltip: true,
   enableFloatingButton: true,
+  silentMode: false, // discreet mode: minimal cropper, minimized gray circle, compact solve-only toolbar, direct answer
+  silentModeBackup: null, // snapshot of overridden settings to restore when toggling Silent Mode off
   overlayTheme: "auto", // 'auto' (follow system) | 'light' | 'dark'
   // Per-element refraction (shared/liquid-glass-refraction.js) behind every
   // glass surface's backdrop-filter — these two feed every attached surface's
@@ -444,6 +443,7 @@ export const DEFAULT_SETTINGS = {
   fabBlur: 8, // 0 - 16px (Liquid Glass backdrop blur)
   fabAutoHide: true, // true (slides into the screen edge at rest, revealed on hover) | false (stays fully visible)
   fabPosition: null, // null (default docked position) | { dock: 'left' | 'right', top: number(px) } — set by dragging the FAB cluster
+  miniCirclePosition: null, // null (default bottom-right) | { left: number, top: number, edge: null | 'left' | 'right' | 'top' | 'bottom' }
   drawerWidth: null, // null (default 480px from CSS) | number(px) — set by dragging the drawer's left-edge resize handle
   popupOpacity: 60, // 0 - 100% (Liquid Glass background alpha)
   popupBlur: 6, // 0 - 30px
@@ -599,6 +599,53 @@ function withConversationLock(fn) {
   return run;
 }
 
+// Any user change to one of these display/appearance settings automatically
+// exits Silent Mode (unless `silentMode` itself is explicitly part of the
+// same Storage.set() call).
+const SILENT_EXIT_KEYS = new Set([
+  "overlayTheme",
+  "liquidGlassScale",
+  "liquidGlassChroma",
+  "enableFloatingButton",
+  "fabSize",
+  "fabOpacity",
+  "fabBlur",
+  "fabAutoHide",
+  "enableTextTooltip",
+  "toolbarOpacity",
+  "toolbarBlur",
+  "toolbarShowText",
+  "toolbarSize",
+  "toolbarTheme",
+  "toolbarCustomColor",
+  "toolbarPosition",
+  "toolbarLayout",
+  "enableHoverTranslate",
+  "hoverTranslateOpacity",
+  "hoverTranslateBlur",
+  "hoverTranslateFontSize",
+  "hoverTranslateMaxWidth",
+  "hoverTranslateTheme",
+  "hoverTranslateHighlight",
+  "hoverTranslateHighlightColor",
+  "hoverTranslateHighlightOpacity",
+  "hoverTranslateHighlightStyle",
+  "hoverTranslateAnimation",
+  "popupOpacity",
+  "popupBlur",
+  "popupCardSize",
+  "popupCardTheme",
+  "enableFormsAdapter",
+  "studyMode",
+]);
+
+const SILENT_OVERRIDDEN_KEYS = [
+  "studyMode",
+  "popupCardSize",
+  "toolbarSize",
+  "enableFormsAdapter",
+];
+
 export const Storage = {
   async get(keys = null) {
     return new Promise((resolve) => {
@@ -640,11 +687,65 @@ export const Storage = {
         return;
       }
       try {
-        chrome.storage.local.set(data, () => resolve(true));
+        const shouldAutoExitSilent = data
+          && !Object.prototype.hasOwnProperty.call(data, "silentMode")
+          && Object.keys(data).some((k) => SILENT_EXIT_KEYS.has(k));
+
+        if (!shouldAutoExitSilent) {
+          chrome.storage.local.set(data, () => resolve(true));
+          return;
+        }
+
+        chrome.storage.local.get(["silentMode"], (res) => {
+          const payload = res?.silentMode === true
+            ? { ...data, silentMode: false, silentModeBackup: null }
+            : data;
+          chrome.storage.local.set(payload, () => resolve(true));
+        });
       } catch (e) {
         resolve(false);
       }
     });
+  },
+
+  async setSilentMode(enabled) {
+    const current = await this.get(["silentMode", "silentModeBackup", ...SILENT_OVERRIDDEN_KEYS]);
+    if (enabled) {
+      if (current.silentMode) return true;
+      const backup = {};
+      SILENT_OVERRIDDEN_KEYS.forEach((k) => {
+        backup[k] = current[k];
+      });
+      await this.set({
+        silentMode: true,
+        silentModeBackup: backup,
+        studyMode: "direct",
+        popupCardSize: "minimize",
+        toolbarSize: "compact",
+        enableFormsAdapter: false,
+      });
+      return true;
+    }
+
+    const restore = {};
+    if (current.silentModeBackup && typeof current.silentModeBackup === "object") {
+      SILENT_OVERRIDDEN_KEYS.forEach((k) => {
+        if (current.silentModeBackup[k] !== undefined) {
+          restore[k] = current.silentModeBackup[k];
+        }
+      });
+    }
+    await this.set({
+      ...restore,
+      silentMode: false,
+      silentModeBackup: null,
+    });
+    return false;
+  },
+
+  async toggleSilentMode() {
+    const { silentMode = false } = await this.get(["silentMode"]);
+    return this.setSilentMode(!silentMode);
   },
 
   async getApiConfigs() {

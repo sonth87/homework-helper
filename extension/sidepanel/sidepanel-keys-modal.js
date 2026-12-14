@@ -5,6 +5,7 @@
 import { Icons } from "../shared/icons.js";
 import { Storage } from "../shared/storage.js";
 import { getI18n } from "../shared/i18n.js";
+import { openImportConfigsDialog } from "../shared/import-configs-ui.js";
 import { isLocalProvider, createKeyCard, createLocalKeyCard, wireLocalModelPanel } from "../shared/api-config-ui.js";
 
 export class SidePanelKeysModal {
@@ -55,6 +56,7 @@ export class SidePanelKeysModal {
 
       <button class="sp-btn-add" id="spBtnAddKey">${Icons.plus(16)} ${dict.modalBtnAddKey || "Add Model & Key"}</button>
       <button class="sp-btn-add" id="spBtnAddLocalModel" style="border-color:#16a34a; background:rgba(22,163,74,0.06); color:#16a34a;">${Icons.server(16)} ${dict.btnAddLocalModel || "Add Local Model"}</button>
+      <button class="sp-btn-add" id="spBtnImportKeys">${Icons.download(16)} ${dict.btnImportConfigs || "Import"}</button>
 
       <!-- Local AI Server (Ollama / LM Studio) Config Panel -->
       <div id="spLocalModelPanel" style="display:none; border:1px solid rgba(22,163,74,0.3); border-radius:10px; padding:10px; background:rgba(22,163,74,0.05); flex-direction:column; gap:8px;">
@@ -138,11 +140,22 @@ export class SidePanelKeysModal {
         id: `cfg_${Date.now()}`,
         provider: "gemini",
         name: "Google Gemini",
-        model: "gemini-3.7-flash",
+        model: "gemini-3.8-flash",
         apiKey: "",
         isEnabled: true,
       };
       list.appendChild(createKeyCard(newCfg, { isNew: true, dict, variant: "sidepanel", onChange }));
+    });
+
+    body.querySelector("#spBtnImportKeys").addEventListener("click", () => {
+      openImportConfigsDialog({
+        dict,
+        mount: body,
+        onImported: (saved) => {
+          saved.forEach((cfg) => list.appendChild(createKeyCard(cfg, { isNew: false, dict, variant: "sidepanel", onChange })));
+          onChange();
+        },
+      });
     });
 
     body.querySelector("#spLinkFullOptions").addEventListener("click", (e) => {

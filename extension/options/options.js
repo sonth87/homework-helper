@@ -96,6 +96,7 @@ export class OptionsController {
     setInner('navIconPrompt', Icons.fileText(16));
     setInner('navIconGeneral', Icons.settings(16));
     setInner('optIconPlus', Icons.plus(16));
+    setInner('optIconImport', Icons.download(16));
     setInner('optIconRouting', Icons.cpu(18));
     setInner('optIconThinking', Icons.sparkles(18));
     setInner('optIconStrategy', Icons.checkCircle(18, 'text-green-600'));
@@ -234,6 +235,7 @@ export class OptionsController {
     setText('optHeadingProviders', dict.headingProviders);
     setText('optSubheadingProviders', dict.subheadingProviders);
     setText('optBtnAddKeyText', dict.btnAddKey);
+    setText('optBtnImportKeysText', dict.btnImportConfigs);
     setText('optBtnAddLocalModelText', dict.btnAddLocalModel);
     setText('optLocalPanelTitle', dict.localPanelTitle);
     const localPanelHelp = document.getElementById('optLocalPanelHelp');

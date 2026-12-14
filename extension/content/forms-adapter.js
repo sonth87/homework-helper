@@ -30,8 +30,9 @@ class GoogleFormsAdapter {
   }
 
   async init() {
-    const { uiLanguage = 'vi' } = await Storage.get(['uiLanguage']);
+    const { uiLanguage = 'vi', enableFormsAdapter = true } = await Storage.get(['uiLanguage', 'enableFormsAdapter']);
     this.uiLanguage = uiLanguage;
+    this.enabled = enableFormsAdapter !== false;
 
     const themeAttr = await getOverlayThemeAttr();
     const isDark = themeAttr ? themeAttr === 'dark' : window.matchMedia('(prefers-color-scheme: dark)').matches;
@@ -39,18 +40,29 @@ class GoogleFormsAdapter {
 
     if (typeof chrome !== 'undefined' && chrome.storage?.onChanged) {
       chrome.storage.onChanged.addListener((changes, area) => {
-        if (area === 'local' && changes.uiLanguage) {
+        if (area !== 'local') return;
+        if (changes.uiLanguage) {
           this.uiLanguage = changes.uiLanguage.newValue;
           this.updateAllButtonLabels();
+        }
+        if (changes.enableFormsAdapter) {
+          this.enabled = changes.enableFormsAdapter.newValue !== false;
+          if (!this.enabled) {
+            document.querySelectorAll('.hw-form-ai-wrapper').forEach((el) => el.remove());
+          } else {
+            this.scanAndInject();
+          }
         }
       });
     }
 
-    this.scanAndInject();
+    if (this.enabled) {
+      this.scanAndInject();
+    }
 
     // Observe DOM mutations for multi-page or dynamic question rendering
     this.observer = new MutationObserver(() => {
-      this.scanAndInject();
+      if (this.enabled) this.scanAndInject();
     });
 
     this.observer.observe(document.body, { childList: true, subtree: true });

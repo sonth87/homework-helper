@@ -64,6 +64,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   // ---------- Icons ----------
   els.logo.innerHTML = Icons.appLogo(24);
+  $('popBtnSilent').innerHTML = Icons.eyeOff(16);
   els.btnOptions.innerHTML = Icons.settings(16);
   els.btnHistory.innerHTML = Icons.history(16);
   els.btnShortcuts.innerHTML = Icons.keyboard(16);
@@ -89,6 +90,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     enableTextTooltip = true,
     enableHoverTranslate = true,
     enableFloatingButton = true,
+    silentMode = false,
     hoverTranslateModifiers = ['alt'],
     popupTranslateEngine = 'bing',
     popupTranslateSource = 'auto',
@@ -273,6 +275,18 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     // On the checkbox itself, not the whole row — hovering the label text
     // too felt cumbersome (e.g. it fought with clicking the text to toggle).
+    setTooltip(
+      $('popBtnSilent'),
+      dict.silentMode,
+      dict.silentModeDesc,
+      commandShortcuts['toggle-silent'] || dict.shortcutNotSet
+    );
+    setTooltip(
+      $('popToggleSilent'),
+      dict.silentMode,
+      dict.silentModeDesc,
+      commandShortcuts['toggle-silent'] || dict.shortcutNotSet
+    );
     setTooltip($('popToggleForms'), dict.formsAssistant, dict.formsAssistantDesc);
     setTooltip($('popToggleTooltip'), dict.selectionTooltip, dict.selectionTooltipDesc);
     setTooltip($('popToggleAutoClipboard'), dict.autoClipboard, dict.autoClipboardDesc);
@@ -286,6 +300,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     const rows = [
       { title: dict.widgetChat, desc: dict.widgetChatDesc, key: commandShortcuts.chat },
       { title: dict.widgetCapture, desc: dict.widgetCaptureDesc, key: commandShortcuts.screenshot },
+      { title: dict.silentMode, desc: dict.silentModeDesc, key: commandShortcuts['toggle-silent'] },
       { title: dict.widgetHover, desc: dict.widgetHoverDesc, key: formatHoverModifierShortcut(), alwaysSet: true },
     ];
     $('popShortcutsList').innerHTML = rows.map((r) => {
@@ -373,6 +388,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     $('popWidgetFabText').textContent = dict.widgetFab;
     $('popWidgetSettingsText').textContent = dict.widgetSettings;
 
+    $('popLabelSilent').textContent = dict.silentMode;
     $('popLabelForms').textContent = dict.formsAssistant;
     $('popLabelTooltip').textContent = dict.selectionTooltip;
     $('popLabelAutoClipboard').textContent = dict.autoClipboard;
@@ -392,19 +408,49 @@ document.addEventListener('DOMContentLoaded', async () => {
   bindCopyCodeButtons(document);
 
   // ---------- Toggles ----------
+  const btnSilent = $('popBtnSilent');
+  const toggleSilent = $('popToggleSilent');
   const toggleForms = $('popToggleForms');
   const toggleTooltip = $('popToggleTooltip');
   const toggleAutoClipboard = $('popToggleAutoClipboard');
 
+  const syncSilentUi = (active) => {
+    const isOn = !!active;
+    btnSilent.dataset.active = String(isOn);
+    toggleSilent.checked = isOn;
+  };
+
+  syncSilentUi(silentMode);
   toggleForms.checked = enableFormsAdapter;
   toggleTooltip.checked = enableTextTooltip;
   toggleAutoClipboard.checked = popupAutoTranslateClipboard;
 
+  btnSilent.addEventListener('click', async () => {
+    const next = btnSilent.dataset.active !== 'true';
+    syncSilentUi(next);
+    await Storage.setSilentMode(next);
+  });
+  toggleSilent.addEventListener('change', async () => {
+    const next = toggleSilent.checked;
+    syncSilentUi(next);
+    await Storage.setSilentMode(next);
+  });
   toggleForms.addEventListener('change', () => Storage.set({ enableFormsAdapter: toggleForms.checked }));
   toggleTooltip.addEventListener('change', () => Storage.set({ enableTextTooltip: toggleTooltip.checked }));
   toggleAutoClipboard.addEventListener('change', () =>
     Storage.set({ popupAutoTranslateClipboard: toggleAutoClipboard.checked })
   );
+
+  if (typeof chrome !== 'undefined' && chrome.storage?.onChanged) {
+    chrome.storage.onChanged.addListener((changes, area) => {
+      if (area !== 'local') return;
+      if (changes.silentMode) syncSilentUi(changes.silentMode.newValue);
+      if (changes.enableFormsAdapter) toggleForms.checked = changes.enableFormsAdapter.newValue !== false;
+      if (changes.enableTextTooltip) toggleTooltip.checked = changes.enableTextTooltip.newValue !== false;
+      if (changes.enableHoverTranslate) $('popWidgetHover').dataset.active = String(changes.enableHoverTranslate.newValue !== false);
+      if (changes.enableFloatingButton) $('popWidgetFab').dataset.active = String(changes.enableFloatingButton.newValue !== false);
+    });
+  }
 
   // ---------- Translation ----------
   let busy = false;

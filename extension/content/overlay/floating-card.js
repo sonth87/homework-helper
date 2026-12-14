@@ -781,6 +781,7 @@ export class OverlayFloatingCard {
       nanoSystemPrompt,
       routingStrategy = 'prefer_config',
       popupCardSize = 'normal',
+      silentMode = false,
     } = await Storage.get([
       'uiLanguage',
       'outputLanguage',
@@ -790,18 +791,19 @@ export class OverlayFloatingCard {
       'nanoSystemPrompt',
       'routingStrategy',
       'popupCardSize',
+      'silentMode',
     ]);
     // 'minimize' skips the full card entirely — see content/overlay/minimized-card.js.
     // Every DOM write below into the (real, static) card elements still runs
     // as normal even when minimized; they simply land in a card that stays
     // display:none the whole time, which costs nothing and keeps this
     // already-long method from needing an if-branch around each one.
-    const isMinimize = popupCardSize === 'minimize';
+    const isMinimize = silentMode || popupCardSize === 'minimize';
     const cardDict = getFloatingPopupI18n(uiLanguage);
     this.speakLabel = cardDict.listen || this.speakLabel;
     const genDict = getI18n(uiLanguage);
     this.overlay.drawer.currentDict = genDict;
-    const studyMode = mode === 'translate' ? 'translate' : savedStudyMode;
+    const studyMode = mode === 'translate' ? 'translate' : (silentMode ? 'direct' : savedStudyMode);
     // A screenshot solve/translate is never a text lookup — no history entry
     // to favorite here, regardless of what the last text translation left behind.
     this.currentHistoryEntryId = null;
@@ -1026,8 +1028,8 @@ export class OverlayFloatingCard {
     this.popupSourceText = text;
     this.popupImageBase64 = null;
 
-    const { uiLanguage = 'en', outputLanguage = 'en', popupCardSize = 'normal' } = await Storage.get(['uiLanguage', 'outputLanguage', 'popupCardSize']);
-    const isMinimize = popupCardSize === 'minimize';
+    const { uiLanguage = 'en', outputLanguage = 'en', popupCardSize = 'normal', silentMode = false } = await Storage.get(['uiLanguage', 'outputLanguage', 'popupCardSize', 'silentMode']);
+    const isMinimize = silentMode || popupCardSize === 'minimize';
     const cardDict = getFloatingPopupI18n(uiLanguage);
     this.speakLabel = cardDict.listen || this.speakLabel;
 
@@ -1201,7 +1203,7 @@ export class OverlayFloatingCard {
     // request — never sends the conversation's prior turns as context (same
     // reasoning as showSolutionCard()).
     const s = this.shadow;
-    const { uiLanguage = 'en', studyMode: savedStudyMode = 'step-by-step' } = await Storage.get(['uiLanguage', 'studyMode']);
+    const { uiLanguage = 'en', studyMode: savedStudyMode = 'step-by-step', silentMode = false } = await Storage.get(['uiLanguage', 'studyMode', 'silentMode']);
     const cardDict = getFloatingPopupI18n(uiLanguage);
     const genDict = getI18n(uiLanguage);
     this.overlay.drawer.currentDict = genDict;
@@ -1224,7 +1226,7 @@ export class OverlayFloatingCard {
     this.overlay.drawer.setSendButtonStreaming(true);
 
     let prompt = text;
-    let studyMode = savedStudyMode;
+    let studyMode = silentMode ? 'direct' : savedStudyMode;
     let userLabel = text;
 
     if (type === 'translate') {

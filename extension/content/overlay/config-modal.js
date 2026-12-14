@@ -5,6 +5,7 @@
 import { Icons } from '../../shared/icons.js';
 import { getI18n } from '../../shared/i18n.js';
 import { Storage } from '../../shared/storage.js';
+import { openImportConfigsDialog } from '../../shared/import-configs-ui.js';
 import { isLocalProvider, createKeyCard, createLocalKeyCard, wireLocalModelPanel } from '../../shared/api-config-ui.js';
 
 export class OverlayConfigModal {
@@ -68,6 +69,7 @@ export class OverlayConfigModal {
 
       <button class="hw-btn-add" id="hwBtnAddKey">${Icons.plus(16)} ${dict.modalBtnAddKey || 'Add Model & Key'}</button>
       <button class="hw-btn-add" id="hwBtnAddLocalModel" style="border-color:var(--hw-success); background:rgba(var(--hw-success-rgb),0.06); color:var(--hw-success);">${Icons.server(16)} ${dict.btnAddLocalModel || 'Add Local Model'}</button>
+      <button class="hw-btn-add" id="hwBtnImportKeys">${Icons.download(16)} ${dict.btnImportConfigs || 'Import'}</button>
 
       <!-- Local AI Server (Ollama / LM Studio) Config Panel -->
       <div id="hwLocalModelPanel" style="display:none; border:1px solid rgba(var(--hw-success-rgb),0.3); border-radius:10px; padding:10px; background:rgba(var(--hw-success-rgb),0.05); flex-direction:column; gap:8px;">
@@ -136,11 +138,22 @@ export class OverlayConfigModal {
         id: `cfg_${Date.now()}`,
         provider: 'gemini',
         name: 'Google Gemini',
-        model: 'gemini-3.7-flash',
+        model: 'gemini-3.8-flash',
         apiKey: '',
         isEnabled: true,
       };
       list.appendChild(createKeyCard(newCfg, { isNew: true, dict, variant: 'overlay', onChange }));
+    });
+
+    body.querySelector('#hwBtnImportKeys').addEventListener('click', () => {
+      openImportConfigsDialog({
+        dict,
+        mount: body,
+        onImported: (saved) => {
+          saved.forEach((cfg) => list.appendChild(createKeyCard(cfg, { isNew: false, dict, variant: 'overlay', onChange })));
+          onChange();
+        },
+      });
     });
 
     body.querySelector('#hwLinkFullOptions').addEventListener('click', (e) => {

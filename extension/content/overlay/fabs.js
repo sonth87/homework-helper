@@ -23,6 +23,13 @@ export class OverlayFabs {
       this.overlay.drawer.toggle();
     });
 
+    // Silent Mode minimal model settings popup (does NOT open right sidebar)
+    s.getElementById('hwFabModel')?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      if (this.suppressNextClick) { this.suppressNextClick = false; return; }
+      this.overlay.silentModelPopup?.toggle();
+    });
+
     // Crop trigger
     const triggerCrop = async () => {
       if (this.suppressNextClick) { this.suppressNextClick = false; return; }
@@ -54,6 +61,7 @@ export class OverlayFabs {
     s.getElementById('hwFabCrop')?.addEventListener('click', triggerCrop);
     s.getElementById('hwBtnCapture')?.addEventListener('click', triggerCrop);
 
+    this.setupHoverRevealDelay();
     this.makeFabContainerDraggable();
     Storage.get(['fabPosition']).then(({ fabPosition }) => {
       this.savedFabPosition = fabPosition;
@@ -81,9 +89,14 @@ export class OverlayFabs {
       const card = this.overlay.floatingCard?.popupCard;
       const collapsedFab = s.getElementById('hwCardCollapsedFab');
       if (drawer) drawer.style.display = 'none';
-      if (fab) fab.style.display = 'none';
+      if (fab) {
+        fab.style.display = 'none';
+        fab.classList.remove('hw-fab-revealed');
+      }
+      clearTimeout(this._revealTimer);
       if (card) card.style.display = 'none';
       if (collapsedFab) collapsedFab.style.display = 'none';
+      this.overlay.silentModelPopup?.close();
     });
 
     // Restore extension UI when crop is completed or cancelled
@@ -157,6 +170,31 @@ export class OverlayFabs {
       fab.style.right = '0px';
       fab.classList.remove('hw-fab-dock-left');
     }
+  }
+
+  // Delays revealing the auto-hidden FAB cluster by 500ms on hover so
+  // brushing the pointer past the screen edge doesn't accidentally pop out
+  // the buttons. Leaving before 500ms cancels the timer cleanly.
+  setupHoverRevealDelay() {
+    const fab = this.shadow.getElementById('hwFabContainer');
+    if (!fab) return;
+    this._revealTimer = null;
+
+    fab.addEventListener('mouseenter', () => {
+      if (fab.classList.contains('hw-fab-static') || fab.classList.contains('hw-fab-revealed')) return;
+      clearTimeout(this._revealTimer);
+      this._revealTimer = setTimeout(() => {
+        fab.classList.add('hw-fab-revealed');
+      }, 500);
+    });
+
+    fab.addEventListener('mouseleave', () => {
+      clearTimeout(this._revealTimer);
+      this._revealTimer = null;
+      if (!fab.classList.contains('hw-fab-dragging')) {
+        fab.classList.remove('hw-fab-revealed');
+      }
+    });
   }
 
   // Click-and-hold on either button drags the whole cluster; releasing snaps

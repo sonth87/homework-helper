@@ -20,6 +20,73 @@
   border-radius: 2px;
 }
 
+/* Silent Mode: completely transparent overlay (no dark dimming layer, no
+   cutout shadow) with only a faint theme-aware translucent border (gray in
+   light theme, white in dark theme). */
+.hw-crop-overlay.hw-crop-silent {
+  background: transparent;
+}
+
+.hw-crop-overlay.hw-crop-silent .hw-crop-selection {
+  border: 1px solid rgba(100, 116, 139, 0.31);
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.17);
+  background: transparent;
+  border-radius: 0;
+}
+
+@media (prefers-color-scheme: dark) {
+  :host(:not([data-theme="light"])) .hw-crop-overlay.hw-crop-silent .hw-crop-selection {
+    border-color: rgba(255, 255, 255, 0.29);
+    box-shadow: 0 0 0 1px rgba(100, 116, 139, 0.15);
+  }
+}
+
+:host([data-theme="dark"]) .hw-crop-overlay.hw-crop-silent .hw-crop-selection {
+  border-color: rgba(255, 255, 255, 0.29);
+  box-shadow: 0 0 0 1px rgba(100, 116, 139, 0.15);
+}
+
+/* When the dragged selection shrinks below CANCEL_SIZE_THRESHOLD (40px),
+   highlight the start (anchor) corner as a crisp light-red right-angle
+   bracket (no dot, no glow) so the user knows releasing will cancel. */
+.hw-crop-selection.hw-crop-cancel-zone::after {
+  content: '';
+  position: absolute;
+  width: 8px;
+  height: 8px;
+  box-sizing: border-box;
+  border: 0 solid rgba(239, 68, 68, 0.55);
+  pointer-events: none;
+}
+
+.hw-crop-selection.hw-crop-cancel-zone[data-cancel-corner="nw"]::after {
+  top: -1px;
+  left: -1px;
+  border-top-width: 1.5px;
+  border-left-width: 1.5px;
+}
+
+.hw-crop-selection.hw-crop-cancel-zone[data-cancel-corner="ne"]::after {
+  top: -1px;
+  right: -1px;
+  border-top-width: 1.5px;
+  border-right-width: 1.5px;
+}
+
+.hw-crop-selection.hw-crop-cancel-zone[data-cancel-corner="sw"]::after {
+  bottom: -1px;
+  left: -1px;
+  border-bottom-width: 1.5px;
+  border-left-width: 1.5px;
+}
+
+.hw-crop-selection.hw-crop-cancel-zone[data-cancel-corner="se"]::after {
+  bottom: -1px;
+  right: -1px;
+  border-bottom-width: 1.5px;
+  border-right-width: 1.5px;
+}
+
 /* Once a selection is finalized, it becomes draggable (move) and grows
    resize handles at its edges/corners; pointer-events flips to auto so the
    box itself (not just the handles) can catch the move drag. */

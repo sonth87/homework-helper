@@ -96,6 +96,11 @@ chrome.contextMenus.onClicked.addListener(async (info, tab) => {
 // unnecessary await regardless.
 chrome.commands.onCommand.addListener((command, tab) => {
   console.log('[Background] Received command:', command);
+  if (command === 'toggle-silent') {
+    Storage.toggleSilentMode().catch(() => {});
+    return;
+  }
+
   if (!tab || !tab.id) return;
 
   if (command === 'screenshot' || command === 'capture') {

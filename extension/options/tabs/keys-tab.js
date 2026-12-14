@@ -2,6 +2,7 @@ import { Icons } from '../../shared/icons.js';
 import { Storage } from '../../shared/storage.js';
 import { getOptionsI18n } from '../../shared/i18n.js';
 import { isLocalProvider, createKeyCard, createLocalKeyCard, wireLocalModelPanel } from '../../shared/api-config-ui.js';
+import { openImportConfigsDialog } from '../../shared/import-configs-ui.js';
 import { checkNanoAvailability, normalizeAvailability, NANO_STATUS } from '../../shared/nano-status.js';
 
 export class KeysTab {
@@ -76,6 +77,11 @@ export class KeysTab {
       });
     }
 
+    const importBtn = document.getElementById('optBtnImportKeys');
+    if (importBtn) {
+      importBtn.onclick = () => openImportConfigsDialog({ dict, onImported: () => this.loadProvidersAndKeys() });
+    }
+
     const addBtn = document.getElementById('optBtnAddKey');
     if (addBtn) {
       addBtn.onclick = () => {
@@ -83,7 +89,7 @@ export class KeysTab {
           id: `cfg_${Date.now()}`,
           provider: 'gemini',
           name: 'Google Gemini',
-          model: 'gemini-3.7-flash',
+          model: 'gemini-3.8-flash',
           apiKey: '',
           baseUrl: '',
           isEnabled: true,

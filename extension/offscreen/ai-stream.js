@@ -62,7 +62,7 @@ function stripEndpointSuffix(baseUrl, suffix) {
  */
 async function streamGemini(config, { prompt, imageBase64, studyMode, outputLanguage, systemPrompt, thinkingEnabled, history = [] }, onChunk, signal) {
   const baseUrl = config.baseUrl || 'https://generativelanguage.googleapis.com/v1beta';
-  const model = config.model || 'gemini-2.5-flash';
+  const model = config.model || 'gemini-3.8-flash';
   const url = `${baseUrl}/models/${model}:streamGenerateContent?alt=sse&key=${config.apiKey}`;
 
   const parts = [];
@@ -328,7 +328,7 @@ async function streamOpenAiCompatible(config, { prompt, imageBase64, studyMode, 
  */
 async function streamClaude(config, { prompt, imageBase64, studyMode, outputLanguage, systemPrompt, thinkingEnabled, history = [] }, onChunk, signal) {
   const baseUrl = config.baseUrl || 'https://api.anthropic.com/v1';
-  const model = config.model || 'claude-3-5-sonnet-20241022';
+  const model = config.model || 'claude-sonnet-5-5';
   const url = `${stripEndpointSuffix(baseUrl, 'messages')}/messages`;
 
   const content = [];

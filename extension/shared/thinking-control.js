@@ -20,6 +20,7 @@
  */
 export const THINKING_DISABLE_MAP = {
   gemini: {
+    'gemini-3.8-flash': 'low',
     'gemini-3.7-flash': 'low',
     'gemini-3.6-flash': 'low',
     'gemini-3.5-flash': 'low',
@@ -32,12 +33,17 @@ export const THINKING_DISABLE_MAP = {
     'gpt-5.6-luna': 'none',
   },
   claude: {
+    'claude-fable-5-2': 'low',
+    'claude-opus-5-5': 'low',
+    'claude-sonnet-5-5': 'low',
+    'claude-haiku-5-5': 'low',
     'claude-fable-5': 'low',
     'claude-opus-5': 'low',
     'claude-sonnet-5': 'low',
   },
   deepseek: {
     'deepseek-v4-pro': true,
+    'deepseek-flash': true,
     'deepseek-v4-flash': true,
   },
   groq: {

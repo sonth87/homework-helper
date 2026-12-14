@@ -212,6 +212,11 @@ body.hw-th-sheet-open {
   color: var(--hw-text-main);
 }
 
+.pop-icon-btn[data-active="true"] {
+  background: var(--hw-accent-tint);
+  color: var(--hw-accent-hover);
+}
+
 .pop-body {
   padding: 14px 16px;
   display: flex;

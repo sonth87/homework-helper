@@ -55,6 +55,12 @@
   box-shadow: inset 0 0 10px rgba(255, 255, 255, 0.2);
 }
 
+.hw-selection-toolbar.hw-tb-silent {
+  padding: 2px 5px;
+  gap: 0;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+}
+
 @keyframes hwToolbarPop {
   0% {
     opacity: 0;
@@ -622,6 +628,47 @@
   transition: opacity 0.12s ease, transform 0.12s ease;
   user-select: text;
   pointer-events: auto;
+}
+
+/* Silent Mode: flat neutral glass translation tooltip — no accent tint, no
+   heavy shadow, no glossy ::before highlight, and hides floating VI/speak
+   buttons to stay discreet. */
+.hw-hover-translate-tip.hw-ht-silent {
+  background: rgba(255, 255, 255, 0.72) !important;
+  border: 1px solid rgba(148, 163, 184, 0.25) !important;
+  border-radius: 10px;
+  box-shadow: none !important;
+  color: #1e293b;
+  text-shadow: none;
+}
+
+.hw-hover-translate-tip.hw-ht-silent.theme-glass-dark {
+  background: rgba(15, 23, 42, 0.72) !important;
+  border: 1px solid rgba(148, 163, 184, 0.28) !important;
+  color: #f8fafc;
+}
+
+.hw-hover-translate-tip.hw-ht-silent::before {
+  display: none;
+}
+
+.hw-hover-translate-tip.hw-ht-silent .hw-ht-speak-btn,
+.hw-hover-translate-tip.hw-ht-silent .hw-ht-lang-switch {
+  background: rgba(255, 255, 255, 0.85) !important;
+  border: 1px solid rgba(148, 163, 184, 0.3) !important;
+  color: #334155;
+  box-shadow: none !important;
+}
+
+.hw-hover-translate-tip.hw-ht-silent.theme-glass-dark .hw-ht-speak-btn,
+.hw-hover-translate-tip.hw-ht-silent.theme-glass-dark .hw-ht-lang-switch {
+  background: rgba(15, 23, 42, 0.85) !important;
+  border: 1px solid rgba(148, 163, 184, 0.35) !important;
+  color: #f8fafc;
+}
+
+.hw-hover-translate-tip.hw-ht-silent .hw-ht-lang-code {
+  color: inherit;
 }
 
 .hw-hover-translate-tip::before {
@@ -1315,6 +1362,28 @@
 
 .hw-ht-selection-indicator.theme-glass-dark:hover {
   box-shadow: 0 3px 8px rgba(0, 0, 0, 0.5), 0 0 0 1px rgba(255, 255, 255, 0.3), inset 0 0 0 1px rgba(255, 255, 255, 0.2);
+}
+
+/* Silent Mode: flat neutral dot (white on light theme, subtle dark on dark
+   theme) with no heavy drop shadow or glossy highlight. */
+.hw-ht-selection-indicator.hw-ht-silent {
+  background: rgba(255, 255, 255, 0.85);
+  border: 1px solid rgba(148, 163, 184, 0.45);
+  box-shadow: none;
+}
+
+.hw-ht-selection-indicator.hw-ht-silent.theme-glass-dark {
+  background: rgba(30, 41, 59, 0.7);
+  border: 1px solid rgba(148, 163, 184, 0.45);
+  box-shadow: none;
+}
+
+.hw-ht-selection-indicator.hw-ht-silent::before {
+  display: none;
+}
+
+.hw-ht-selection-indicator.hw-ht-silent:hover {
+  box-shadow: none;
 }
 
 .hw-ht-selection-indicator.theme-cyber-blue {

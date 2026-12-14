@@ -17,12 +17,26 @@ _Chưa có thay đổi nào chờ phát hành._
 
 ---
 
-## [1.11.9] — 2026-11-06
+## [1.12.1] — 2026-12-13
 
 ### Thêm mới
+- **Chế độ Im lặng (Silent Mode)**: Bật/tắt nhanh qua nút trên Popup hoặc phím tắt `Alt+S` (đổi được trong cài đặt phím tắt Chrome). Khi bật: chụp màn hình trong suốt không nền đen/hướng dẫn/khung resize, chỉ hiện viền trắng mờ và gửi AI giải đáp án trực tiếp ngay khi nhả chuột (`direct`); popup trả lời mặc định thu nhỏ với vòng tròn viền xám nhạt không gợn sóng/không bóng đổ; thanh công cụ bôi đen thu gọn (`compact`), ẩn logo và chỉ giữ nút Giải bài; ẩn tooltip khi hover 2 nút nổi; tự động thoát khi thay đổi bất kỳ cấu hình hiển thị nào khác và khôi phục cài đặt trước đó khi tắt thủ công.
+- **Popup cấu hình Model tối giản dạng Liquid Glass ở Silent Mode**: Thêm nút cài đặt nhỏ ngay dưới 2 nút nổi (chỉ hiện trong Silent Mode) để mở nhanh popup cấu hình model gọn nhẹ góc dưới bên phải (hỗ trợ bật/tắt, đổi model, thêm mới, Import JSON/curl/file/URL và chọn Route) mà không cần mở thanh sidebar bên phải.
+
+### Cải tiến
+- **Nút nổi trong suốt theo theme**: Đồng bộ toàn bộ cụm nút nổi (Chụp màn hình, Chat, Model) theo nền kính mờ bán trong suốt dựa trên theme Sáng/Tối thay vì màu solid cố định.
+- **Độ trễ 0.5s khi hover cụm nút nổi tự động ẩn**: Giữ chuột vào hình vòng cung đủ `0.5s` mới trượt các nút ra, tránh vô tình bật nút khi chỉ lướt chuột ngang qua mép màn hình.
+
+---
+
+## [1.12.0] — 2026-12-09
+
+### Thêm mới
+- **Import API key hàng loạt**: Nút `Import` có ở trang Cài đặt → AI Providers, modal cấu hình trên trang web và modal trong Side Panel để nhập key bằng JSON (một key, danh sách, hoặc `{ "apiConfigs": [...] }`), dán lệnh `curl` mẫu, chọn file `.json`, hoặc tải từ một đường link. Key trùng được tự động bỏ qua.
 - **Nút bật/tắt nhanh cụm Nút nổi trong Popup**: Thêm nút `Nút nổi` ngay cạnh nút `Rê chuột dịch` trên thanh tác vụ nhanh của popup tiện ích (`extension/popup/`) để bật/tắt nhanh cụm nút nổi mở ngăn kéo AI & chụp màn hình trên trang web (`enableFloatingButton`), đồng bộ trạng thái trực tiếp với trang Cài đặt.
 
 ### Cải tiến
+- **Cập nhật danh sách model**: Thêm Gemini 4 (Carbon / Neon / Hydrogen) và Gemini 3.8 Flash, Claude Fable 5.2 / Opus 5.5 / Sonnet 5.5 / Haiku 5.5 và DeepSeek V4.1 Flash (`deepseek-flash`); gỡ các model đã ngừng hoạt động (Gemini 2.5 Pro/Flash, DeepSeek V3/R1 cũ, Groq Llama 3.3 70B / Llama 3.1 8B / Qwen 3.6 27B, Claude 3.5/3.7 Sonnet). Key đã lưu với model cũ vẫn giữ nguyên và hiển thị ở ô tự điền.
 - **Hiển thị đường vòng cung mảnh khi cụm Nút nổi ở chế độ Tự động ẩn**: Khi bật tuỳ chọn `Tự động ẩn` (`fabAutoHide`), lúc không di chuột vào, 2 nút nổi trên màn hình sẽ ẩn hoàn toàn ra ngoài mép màn hình và chỉ hiển thị một đường vòng cung nhỏ gọn sát viền màn hình (có viền sáng và bóng đổ kép để nổi bật trên cả nền sáng lẫn nền tối, kèm vùng hover thu gọn chỉ ôm sát vòng cung).
 
 ### Sửa lỗi
