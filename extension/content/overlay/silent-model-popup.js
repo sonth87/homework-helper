@@ -1,8 +1,12 @@
 /**
  * Minimal Liquid Glass Bottom-Right Model Settings Popup (Silent Mode only)
  * Opens directly from the small #hwFabModel button below the floating buttons
- * without opening the right sidebar. Ultra-compact, monochrome Liquid Glass,
- * with inline Add and Import (JSON / curl / .json file / URL).
+ * without opening the right sidebar. Ultra-compact, flat Liquid Glass:
+ * - Collapsed single-row priority model picker (click to expand list; picking
+ *   a model promotes it to top priority).
+ * - Inline Add (real <select> for models + 1-line <textarea> for API key so
+ *   OS/browser Password AutoFill never triggers).
+ * - Inline Import (JSON / curl / .json file / URL) with icon-only action buttons.
  */
 
 import { Icons } from '../../shared/icons.js';
@@ -18,6 +22,7 @@ const ESCAPE_HTML = (str = '') =>
     .replace(/"/g, '&quot;');
 
 const ADDABLE_PROVIDERS = DEFAULT_PROVIDERS.filter((p) => p.id !== 'chrome-builtin');
+const CUSTOM_MODEL_VALUE = '__custom__';
 
 export class SilentModelPopup {
   constructor(overlay) {
@@ -25,6 +30,7 @@ export class SilentModelPopup {
     this.shadow = overlay.shadow;
     this.isOpen = false;
     this.mode = 'list'; // 'list' | 'add' | 'import'
+    this.listExpanded = false;
     this.el = null;
     this.glass = null;
     this._boundOutsideClick = this._onOutsideClick.bind(this);
@@ -53,6 +59,7 @@ export class SilentModelPopup {
     if (!this.el) return;
     this.isOpen = true;
     this.mode = 'list';
+    this.listExpanded = false;
     await this.render();
     this.el.style.display = 'flex';
     this.glass?.refresh();
@@ -64,6 +71,7 @@ export class SilentModelPopup {
     if (!this.isOpen || !this.el) return;
     this.isOpen = false;
     this.mode = 'list';
+    this.listExpanded = false;
     this.el.style.display = 'none';
     document.removeEventListener('mousedown', this._boundOutsideClick, true);
     window.removeEventListener('keydown', this._boundKeyDown, true);
@@ -81,6 +89,9 @@ export class SilentModelPopup {
     if (e.key === 'Escape' && this.isOpen) {
       if (this.mode !== 'list') {
         this.mode = 'list';
+        this.render();
+      } else if (this.listExpanded) {
+        this.listExpanded = false;
         this.render();
       } else {
         this.close();
@@ -118,26 +129,34 @@ export class SilentModelPopup {
   }
 
   _renderListBody(apiConfigs, routingStrategy) {
-    const rowsHtml = apiConfigs.length === 0
-      ? `<div class="hw-sm-empty">Empty</div>`
-      : apiConfigs.map((cfg) => {
-          const providerMeta = DEFAULT_PROVIDERS.find((p) => p.id === cfg.provider);
-          const modelOptions = (providerMeta?.models || [])
-            .map((m) => `<option value="${ESCAPE_HTML(m.id)}">`)
-            .join('');
-          const listId = `hwSmList_${ESCAPE_HTML(cfg.id)}`;
-          return `
-            <div class="hw-sm-row" data-id="${ESCAPE_HTML(cfg.id)}">
-              <input type="checkbox" class="hw-sm-check" ${cfg.isEnabled ? 'checked' : ''} aria-label="Enable">
-              <input type="text" class="hw-sm-model-input" list="${listId}" value="${ESCAPE_HTML(cfg.model || '')}" placeholder="model" title="${ESCAPE_HTML(cfg.provider || 'custom')}">
-              <datalist id="${listId}">${modelOptions}</datalist>
-              <button type="button" class="hw-sm-del" aria-label="Remove">${Icons.x(10)}</button>
-            </div>
-          `;
-        }).join('');
+    const primaryCfg = apiConfigs.find((c) => c.isEnabled) || apiConfigs[0] || null;
+    const primaryLabel = primaryCfg
+      ? (primaryCfg.model || primaryCfg.provider || 'model')
+      : 'Empty';
+
+    const listHtml = this.listExpanded && apiConfigs.length > 0
+      ? `<div class="hw-sm-list" id="hwSmList">
+          ${apiConfigs.map((cfg) => {
+            const isTop = primaryCfg && cfg.id === primaryCfg.id;
+            return `
+              <div class="hw-sm-row${isTop ? ' is-top' : ''}${cfg.isEnabled ? '' : ' is-disabled'}" data-id="${ESCAPE_HTML(cfg.id)}">
+                <input type="checkbox" class="hw-sm-check" ${cfg.isEnabled ? 'checked' : ''} aria-label="Enable">
+                <button type="button" class="hw-sm-pick" title="${ESCAPE_HTML(cfg.provider || 'custom')}">${ESCAPE_HTML(cfg.model || cfg.provider || 'model')}</button>
+                <button type="button" class="hw-sm-del" aria-label="Remove">${Icons.x(10)}</button>
+              </div>
+            `;
+          }).join('')}
+        </div>`
+      : '';
 
     return `
-      <div class="hw-sm-list" id="hwSmList">${rowsHtml}</div>
+      <div class="hw-sm-selector-wrap">
+        <button type="button" class="hw-sm-trigger${this.listExpanded ? ' is-open' : ''}" id="hwSmTrigger" ${apiConfigs.length === 0 ? 'disabled' : ''}>
+          <span class="hw-sm-trigger-label">${ESCAPE_HTML(primaryLabel)}</span>
+          ${apiConfigs.length > 0 ? `<span class="hw-sm-trigger-caret">${Icons.chevronDown(11)}</span>` : ''}
+        </button>
+        ${listHtml}
+      </div>
       <div class="hw-sm-footer">
         <span class="hw-sm-footer-label">Route</span>
         <select class="hw-sm-select" id="hwSmRouting">
@@ -150,27 +169,33 @@ export class SilentModelPopup {
     `;
   }
 
+  _renderModelOptionsHtml(provider) {
+    const models = provider?.models || [];
+    return [
+      ...models.map((m) => `<option value="${ESCAPE_HTML(m.id)}">${ESCAPE_HTML(m.id)}</option>`),
+      `<option value="${CUSTOM_MODEL_VALUE}">Custom...</option>`,
+    ].join('');
+  }
+
   _renderAddBody() {
     const defaultProvider = ADDABLE_PROVIDERS[0];
     const providerOptions = ADDABLE_PROVIDERS.map(
       (p) => `<option value="${ESCAPE_HTML(p.id)}">${ESCAPE_HTML(p.id)}</option>`
     ).join('');
-    const defaultModelsDatalist = (defaultProvider?.models || [])
-      .map((m) => `<option value="${ESCAPE_HTML(m.id)}">`)
-      .join('');
 
     return `
       <div class="hw-sm-panel">
         <div class="hw-sm-add-row">
           <select class="hw-sm-input" id="hwSmNewProvider" autocomplete="off">${providerOptions}</select>
-          <input type="text" class="hw-sm-input" id="hwSmNewModel" list="hwSmNewModelList" value="${ESCAPE_HTML(defaultProvider?.models?.[0]?.id || '')}" placeholder="model" autocomplete="off" spellcheck="false" data-1p-ignore="true" data-lpignore="true" data-bwignore="true">
-          <datalist id="hwSmNewModelList">${defaultModelsDatalist}</datalist>
+          <select class="hw-sm-input" id="hwSmNewModelSelect" autocomplete="off">${this._renderModelOptionsHtml(defaultProvider)}</select>
         </div>
-        <input type="text" class="hw-sm-input hw-sm-secret" id="hwSmNewKey" placeholder="API key" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" data-1p-ignore="true" data-lpignore="true" data-bwignore="true" data-form-type="other">
-        <input type="text" class="hw-sm-input" id="hwSmNewUrl" placeholder="Base URL" style="display:none;" autocomplete="off" spellcheck="false" data-1p-ignore="true" data-lpignore="true">
+        <input type="text" class="hw-sm-input" id="hwSmNewModelCustom" placeholder="model-id" style="display:none;" autocomplete="off" spellcheck="false">
+        <textarea rows="1" class="hw-sm-input hw-sm-key-area" id="hwSmNewKey" placeholder="sk-... / AIza..." autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"></textarea>
+        <input type="text" class="hw-sm-input" id="hwSmNewUrl" placeholder="Base URL" style="display:none;" autocomplete="off" spellcheck="false">
         <div class="hw-sm-actions">
-          <button type="button" class="hw-sm-btn" id="hwSmBack">Back</button>
-          <button type="button" class="hw-sm-btn hw-sm-btn-primary" id="hwSmNewSave">Save</button>
+          <button type="button" class="hw-sm-icon-action" id="hwSmBack" title="Back" aria-label="Back">${Icons.chevronLeft(12)}</button>
+          <span style="flex:1;"></span>
+          <button type="button" class="hw-sm-icon-action hw-sm-btn-primary" id="hwSmNewSave" title="Save" aria-label="Save">${Icons.check(12)}</button>
         </div>
       </div>
     `;
@@ -182,11 +207,11 @@ export class SilentModelPopup {
         <textarea class="hw-sm-textarea" id="hwSmImpText" rows="3" spellcheck="false" placeholder="JSON, curl, or https://...json"></textarea>
         <div class="hw-sm-imp-status" id="hwSmImpStatus"></div>
         <div class="hw-sm-actions">
-          <button type="button" class="hw-sm-btn" id="hwSmImpFileBtn">.json</button>
+          <button type="button" class="hw-sm-icon-action" id="hwSmBack" title="Back" aria-label="Back">${Icons.chevronLeft(12)}</button>
+          <button type="button" class="hw-sm-icon-action" id="hwSmImpFileBtn" title=".json" aria-label="Choose JSON file">${Icons.fileText(12)}</button>
           <input type="file" id="hwSmImpFile" accept=".json,application/json,text/plain" style="display:none;">
           <span style="flex:1;"></span>
-          <button type="button" class="hw-sm-btn" id="hwSmBack">Back</button>
-          <button type="button" class="hw-sm-btn hw-sm-btn-primary" id="hwSmImpConfirm">Import</button>
+          <button type="button" class="hw-sm-icon-action hw-sm-btn-primary" id="hwSmImpConfirm" title="Import" aria-label="Import">${Icons.download(12)}</button>
         </div>
       </div>
     `;
@@ -197,11 +222,13 @@ export class SilentModelPopup {
 
     this.el.querySelector('#hwSmBtnAdd')?.addEventListener('click', () => {
       this.mode = this.mode === 'add' ? 'list' : 'add';
+      this.listExpanded = false;
       this.render();
     });
 
     this.el.querySelector('#hwSmBtnImport')?.addEventListener('click', () => {
       this.mode = this.mode === 'import' ? 'list' : 'import';
+      this.listExpanded = false;
       this.render();
     });
 
@@ -211,25 +238,36 @@ export class SilentModelPopup {
     });
 
     if (this.mode === 'list') {
+      this.el.querySelector('#hwSmTrigger')?.addEventListener('click', () => {
+        if (apiConfigs.length === 0) return;
+        this.listExpanded = !this.listExpanded;
+        this.render();
+      });
+
       this.el.querySelectorAll('.hw-sm-row').forEach((row) => {
         const id = row.dataset.id;
         const cfg = apiConfigs.find((c) => c.id === id);
         if (!cfg) return;
 
         row.querySelector('.hw-sm-check')?.addEventListener('change', async (e) => {
+          e.stopPropagation();
           await Storage.saveApiConfig({ ...cfg, isEnabled: e.target.checked });
           this.overlay.drawer?.updateActiveModelBadge();
+          await this.render();
         });
 
-        const modelInput = row.querySelector('.hw-sm-model-input');
-        modelInput?.addEventListener('change', async () => {
-          const nextModel = modelInput.value.trim();
-          if (!nextModel) return;
-          await Storage.saveApiConfig({ ...cfg, model: nextModel });
+        // Clicking a model promotes it to top priority (index 0, enabled) and collapses the list.
+        row.querySelector('.hw-sm-pick')?.addEventListener('click', async () => {
+          const promoted = { ...cfg, isEnabled: true };
+          const reordered = [promoted, ...apiConfigs.filter((c) => c.id !== id)];
+          await Storage.set({ apiConfigs: reordered });
+          this.listExpanded = false;
           this.overlay.drawer?.updateActiveModelBadge();
+          await this.render();
         });
 
-        row.querySelector('.hw-sm-del')?.addEventListener('click', async () => {
+        row.querySelector('.hw-sm-del')?.addEventListener('click', async (e) => {
+          e.stopPropagation();
           await Storage.removeApiConfig(id);
           this.overlay.drawer?.updateActiveModelBadge();
           await this.render();
@@ -245,20 +283,25 @@ export class SilentModelPopup {
 
     if (this.mode === 'add') {
       const providerSel = this.el.querySelector('#hwSmNewProvider');
-      const modelIn = this.el.querySelector('#hwSmNewModel');
-      const modelDatalist = this.el.querySelector('#hwSmNewModelList');
+      const modelSel = this.el.querySelector('#hwSmNewModelSelect');
+      const modelCustom = this.el.querySelector('#hwSmNewModelCustom');
       const keyIn = this.el.querySelector('#hwSmNewKey');
       const urlIn = this.el.querySelector('#hwSmNewUrl');
+
+      const syncCustomVisibility = () => {
+        if (!modelCustom || !modelSel) return;
+        const isCustom = modelSel.value === CUSTOM_MODEL_VALUE;
+        modelCustom.style.display = isCustom ? 'block' : 'none';
+      };
 
       providerSel?.addEventListener('change', () => {
         const p = DEFAULT_PROVIDERS.find((x) => x.id === providerSel.value);
         if (!p) return;
-        if (modelDatalist) {
-          modelDatalist.innerHTML = (p.models || [])
-            .map((m) => `<option value="${ESCAPE_HTML(m.id)}">`)
-            .join('');
+        if (modelSel) {
+          modelSel.innerHTML = this._renderModelOptionsHtml(p);
+          if (p.id === 'custom') modelSel.value = CUSTOM_MODEL_VALUE;
         }
-        if (modelIn) modelIn.value = p.models?.[0]?.id || '';
+        syncCustomVisibility();
         if (urlIn) {
           urlIn.style.display = p.requiresBaseUrl ? 'block' : 'none';
           urlIn.value = p.defaultBaseUrl || '';
@@ -268,12 +311,20 @@ export class SilentModelPopup {
         }
       });
 
-      this.el.querySelector('#hwSmNewSave')?.addEventListener('click', async () => {
+      modelSel?.addEventListener('change', syncCustomVisibility);
+
+      const doSave = async () => {
         const providerId = providerSel?.value || 'gemini';
         const p = DEFAULT_PROVIDERS.find((x) => x.id === providerId);
-        const model = modelIn?.value.trim() || p?.models?.[0]?.id || '';
-        const apiKey = keyIn?.value.trim() || '';
+        const model = modelSel?.value === CUSTOM_MODEL_VALUE
+          ? (modelCustom?.value.trim() || '')
+          : (modelSel?.value || p?.models?.[0]?.id || '');
+        const apiKey = (keyIn?.value || '').trim();
         const baseUrl = p?.requiresBaseUrl ? (urlIn?.value.trim() || p.defaultBaseUrl || '') : (p?.defaultBaseUrl || '');
+        if (!model) {
+          modelCustom?.focus();
+          return;
+        }
         if (p?.requiresKey !== false && !apiKey) {
           keyIn?.focus();
           return;
@@ -290,8 +341,17 @@ export class SilentModelPopup {
         this.mode = 'list';
         this.overlay.drawer?.updateActiveModelBadge();
         await this.render();
+      };
+
+      // Prevent newlines in the 1-line key textarea; Enter submits directly.
+      keyIn?.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          doSave();
+        }
       });
-      keyIn?.focus();
+
+      this.el.querySelector('#hwSmNewSave')?.addEventListener('click', doSave);
       return;
     }
 
@@ -355,7 +415,6 @@ export class SilentModelPopup {
         this.mode = 'list';
         await this.render();
       });
-      textEl?.focus();
     }
   }
 }

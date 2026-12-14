@@ -17,6 +17,23 @@ _Chưa có thay đổi nào chờ phát hành._
 
 ---
 
+## [1.12.2] — 2026-12-14
+
+### Thêm mới
+- **Chụp cuộn trang (Scroll-to-capture)**: Hỗ trợ cuộn trang trong khi kéo khung chụp màn hình, tự động ghép liền mạch các đoạn cuộn thành 1 ảnh duy nhất và tạm ẩn các thanh header/footer bám dính (`fixed`/`sticky`) cũng như thanh công cụ cắt để ảnh chụp sạch đẹp.
+- **Kéo thả tự do icon thu nhỏ (Minimize) & hít nửa vòng cung sát mép**: Cho phép giữ kéo icon tròn thu nhỏ tới bất kỳ vị trí nào trong màn hình, tự chuyển thành nửa vòng cung nhỏ khi kéo sát mép (trái/phải/trên/dưới), và tự động mở popup kết quả phía trên hoặc dưới theo vị trí hiện tại.
+- **Thu khung chụp quá nhỏ để huỷ nhanh**: Khi thu nhỏ khung chụp dưới `40px`, hiện góc vuông đỏ nhạt tại góc xuất phát và nhả chuột để huỷ phiên chụp.
+
+### Cải tiến
+- **Tinh gọn toàn bộ giao diện Silent Mode**: Popup trả lời thu nhỏ và popup dịch nhanh hiển thị dạng phẳng (flat) không bóng đổ/màu nhấn, ẩn nút chuyển cỡ/đọc/copy và thêm nút chụp lượt mới; chuyển nút đóng vào trong popup (áp dụng cả chế độ thường và Silent); giảm opacity vòng cung còn `0.3`, cụm 3 nút nổi khi mở còn `0.6`, và làm nhạt khung chụp Silent đi 30%.
+- **Cải tiến popup Model tối giản (Silent Mode)**: Chuyển sang dropdown thu gọn hiển thị model ưu tiên trên cùng (bấm để xổ danh sách và chọn model ưu tiên), đổi sang `<select>` thật cho danh sách model khi thêm mới, chuyển các nút Back/File/Save/Import sang icon gọn và khắc phục triệt để popup Password AutoFill ở ô nhập API key.
+
+### Sửa lỗi
+- Khắc phục lỗi popup dịch nhanh và chấm tròn báo hiệu không đi theo `overlayTheme: 'light'` khi macOS bật Dark Mode.
+- Khắc phục lỗi popup trả lời thu nhỏ bị sát mép màn hình hoặc bị tràn xuống dưới khi nội dung AI đang stream dài ra lúc đang hover.
+
+---
+
 ## [1.12.1] — 2026-12-13
 
 ### Thêm mới

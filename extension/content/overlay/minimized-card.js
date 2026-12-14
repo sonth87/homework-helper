@@ -122,6 +122,7 @@ export class MinimizedCard {
     popup.addEventListener('mouseleave', () => this.scheduleClosePopup());
 
     this.makeCircleDraggable();
+    this.setupMagneticPull();
 
     popup.querySelector('.hw-mini-popup-close').addEventListener('click', (e) => {
       e.stopPropagation();
@@ -279,6 +280,7 @@ export class MinimizedCard {
         if (Math.abs(e.clientX - startX) < 4 && Math.abs(e.clientY - startY) < 4) return;
         hasMoved = true;
         this._isDragging = true;
+        this._resetMagneticOffset();
         this.closePopup();
         circle.classList.remove('hw-mini-edge-left', 'hw-mini-edge-right', 'hw-mini-edge-top', 'hw-mini-edge-bottom');
         circle.classList.add('hw-mini-dragging');
@@ -299,6 +301,73 @@ export class MinimizedCard {
       if (!isPressed) return;
       finishDrag();
     }, true);
+  }
+
+  _resetMagneticOffset() {
+    if (!this._magActive || !this.circleEl) return;
+    this._magActive = false;
+    this._magX = 0;
+    this._magY = 0;
+    this.circleEl.style.setProperty('--hw-mini-mag-x', '0px');
+    this.circleEl.style.setProperty('--hw-mini-mag-y', '0px');
+  }
+
+  // Subtle magnetic pull: when the pointer moves within 87px of the free-
+  // floating minimized circle, smoothly pull it up to 16px toward the cursor
+  // via the standalone CSS `translate` property (independent of spin/scale).
+  // While the hover popup is open, freeze the current offset in place instead
+  // of snapping back to (0,0) so the circle never jumps out from under the cursor.
+  setupMagneticPull() {
+    const circle = this.circleEl;
+    if (!circle) return;
+    const RADIUS = 87;
+    const MAX_PULL = 16;
+    this._magActive = false;
+    this._magX = 0;
+    this._magY = 0;
+
+    window.addEventListener('mousemove', (e) => {
+      if (!this.isActive() || this._isDragging || circle.style.display === 'none') {
+        this._resetMagneticOffset();
+        return;
+      }
+      // Keep the circle locked steady while the user is reading/interacting with the popup.
+      if (this._popupVisible) return;
+
+      const isEdgeDocked = circle.classList.contains('hw-mini-edge-left')
+        || circle.classList.contains('hw-mini-edge-right')
+        || circle.classList.contains('hw-mini-edge-top')
+        || circle.classList.contains('hw-mini-edge-bottom');
+      if (isEdgeDocked) {
+        this._resetMagneticOffset();
+        return;
+      }
+
+      const rect = circle.getBoundingClientRect();
+      // Subtract current magnetic offset so the base center stays stable (no feedback oscillation).
+      const baseCx = rect.left + rect.width / 2 - this._magX;
+      const baseCy = rect.top + rect.height / 2 - this._magY;
+      const dx = e.clientX - baseCx;
+      const dy = e.clientY - baseCy;
+      const dist = Math.hypot(dx, dy);
+
+      if (dist < RADIUS && dist > 1) {
+        const pull = (1 - dist / RADIUS) * MAX_PULL;
+        const tx = (dx / dist) * pull;
+        const ty = (dy / dist) * pull;
+        this._magActive = true;
+        this._magX = tx;
+        this._magY = ty;
+        circle.style.setProperty('--hw-mini-mag-x', `${tx.toFixed(1)}px`);
+        circle.style.setProperty('--hw-mini-mag-y', `${ty.toFixed(1)}px`);
+      } else {
+        this._resetMagneticOffset();
+      }
+    }, { passive: true });
+
+    document.addEventListener('mouseleave', () => {
+      if (!this._popupVisible) this._resetMagneticOffset();
+    });
   }
 
   isActive() {
@@ -503,6 +572,7 @@ export class MinimizedCard {
   closePopup() {
     this.popupEl.style.display = 'none';
     this._popupVisible = false;
+    this._resetMagneticOffset();
   }
 
   renderPopupContent() {

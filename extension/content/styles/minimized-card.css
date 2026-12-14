@@ -36,7 +36,8 @@
   border: 3px solid rgba(var(--hw-mini-rgb), calc(var(--hw-mini-alpha) * 0.35));
   box-shadow: 0 6px 18px rgba(0, 0, 0, 0.16);
   cursor: pointer;
-  transition: transform 0.15s ease, box-shadow 0.15s ease;
+  translate: var(--hw-mini-mag-x, 0px) var(--hw-mini-mag-y, 0px);
+  transition: transform 0.15s ease, box-shadow 0.15s ease, translate 0.22s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .hw-mini-circle:hover {

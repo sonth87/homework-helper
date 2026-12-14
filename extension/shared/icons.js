@@ -272,6 +272,10 @@ export const Icons = {
     <polyline points="9 18 15 12 9 6"></polyline>
   `, size, cls),
 
+  chevronLeft: (size = 18, cls = '') => createSvg(`
+    <polyline points="15 18 9 12 15 6"></polyline>
+  `, size, cls),
+
   cpu: (size = 18, cls = '') => createSvg(`
     <rect width="16" height="16" x="4" y="4" rx="2"></rect>
     <rect width="6" height="6" x="9" y="9" rx="1"></rect>
