@@ -55,7 +55,7 @@ class InPageOverlay {
     // holds the UI back until the real sheet has landed (see reveal below).
     const bootStyle = document.createElement('style');
     bootStyle.textContent =
-      '.hw-overlay-wrapper{visibility:hidden}.hw-overlay-wrapper.hw-styles-ready{visibility:visible}.hw-mini-circle,.hw-mini-popup,.hw-rich-tooltip,.hw-silent-model-popup{display:none}';
+      '.hw-overlay-wrapper{visibility:hidden}.hw-overlay-wrapper.hw-styles-ready{visibility:visible}.hw-mini-circle,.hw-mini-popup,.hw-rich-tooltip,.hw-silent-model-popup,.hw-card-curved-resizer{display:none}';
     this.shadow.appendChild(bootStyle);
 
     const link = ensureStylesheet('content/styles/overlay.css');
@@ -184,6 +184,15 @@ class InPageOverlay {
         <button class="hw-mode-dot" data-mode="normal" title="Normal">${Icons.layoutNormal(13)}</button>
         <button class="hw-mode-dot" data-mode="compact" title="Compact">${Icons.layoutCompact(13)}</button>
         <button class="hw-mode-dot" data-mode="minimize" title="Minimize">${Icons.layoutMinimize(13)}</button>
+      </div>
+
+      <!-- Hover-revealed curved bottom-right resize handle — sibling of
+           .hw-solution-card so it can hug the outside of the rounded corner
+           without being clipped by overflow:hidden. -->
+      <div class="hw-card-curved-resizer" id="hwCardCurvedResizer" style="display: none;" aria-hidden="true">
+        <svg viewBox="0 0 18 18" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <path d="M4 15 A11 11 0 0 0 15 4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+        </svg>
       </div>
 
       <!-- Compact-mode floating title chip — sibling of .hw-solution-card

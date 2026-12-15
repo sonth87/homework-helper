@@ -82,6 +82,10 @@ class HoverTranslate {
     this.dict = {};
     this.tooltip = null;
     this.selectionIndicator = null;
+    this.isPinned = false;
+    this._isResizing = false;
+    this._isDraggingTip = false;
+    this._customSize = null;
     this.lastPoint = null;
     this.dwellTimer = null;
     this.epoch = 0;
@@ -135,7 +139,7 @@ class HoverTranslate {
     document.addEventListener('mousedown', (e) => {
       const isTip = e.composedPath ? e.composedPath().includes(this.tooltip) : false;
       const isIndicator = this.selectionIndicator && e.composedPath ? e.composedPath().includes(this.selectionIndicator) : false;
-      if (this.tooltip && !isTip) this.hideTooltip();
+      if (this.tooltip && !isTip && !this.isPinned) this.hideTooltip();
       if (this.selectionIndicator && !isIndicator) {
         setTimeout(() => this.checkSelectionIndicator(), 50);
       }
@@ -149,7 +153,7 @@ class HoverTranslate {
       this.removeSelectionIndicator();
     });
     window.addEventListener('HOMEWORK_AI_HIDE_ALL_UI', () => {
-      this.hideTooltip();
+      this.hideTooltip(true);
       this.removeSelectionIndicator();
     });
 
@@ -182,38 +186,43 @@ class HoverTranslate {
     clearTimeout(this.dwellTimer);
 
     if (this.tooltip) {
-      // Not e.target.closest(...): the tip lives inside the shared Shadow
-      // DOM (shadow-root.js), and this listener is on document — outside
-      // that tree — so a mousemove originating inside the tip gets
-      // retargeted to the shadow host, never the tip itself. composedPath()
-      // still carries the real path across the shadow boundary.
-      const path = e.composedPath ? e.composedPath() : [];
-      const overTooltip = path.includes(this.tooltip);
-      const overIndicator = this.selectionIndicator && path.includes(this.selectionIndicator);
-
-      let nearTarget = false;
-      if (this._activeRect) {
-        const buffer = this._isSelectionTranslation ? 90 : 40;
-        nearTarget = this.pointNearRect(e.clientX, e.clientY, this._activeRect, buffer);
-      }
-      if (this.selectionIndicator && !nearTarget) {
-        const indRect = this.selectionIndicator.getBoundingClientRect();
-        nearTarget = this.pointNearRect(e.clientX, e.clientY, indRect, 60);
-      }
-
-      if (overTooltip || overIndicator || nearTarget) {
+      if (this.isPinned || this._isResizing || this._isDraggingTip) {
         clearTimeout(this._selectionTipCloseTimer);
         this._selectionTipCloseTimer = null;
       } else {
-        if (this._isSelectionTranslation) {
-          if (!this._selectionTipCloseTimer) {
-            this._selectionTipCloseTimer = setTimeout(() => {
-              this._selectionTipCloseTimer = null;
-              this.hideTooltip();
-            }, 350);
-          }
+        // Not e.target.closest(...): the tip lives inside the shared Shadow
+        // DOM (shadow-root.js), and this listener is on document — outside
+        // that tree — so a mousemove originating inside the tip gets
+        // retargeted to the shadow host, never the tip itself. composedPath()
+        // still carries the real path across the shadow boundary.
+        const path = e.composedPath ? e.composedPath() : [];
+        const overTooltip = path.includes(this.tooltip);
+        const overIndicator = this.selectionIndicator && path.includes(this.selectionIndicator);
+
+        let nearTarget = false;
+        if (this._activeRect) {
+          const buffer = this._isSelectionTranslation ? 90 : 40;
+          nearTarget = this.pointNearRect(e.clientX, e.clientY, this._activeRect, buffer);
+        }
+        if (this.selectionIndicator && !nearTarget) {
+          const indRect = this.selectionIndicator.getBoundingClientRect();
+          nearTarget = this.pointNearRect(e.clientX, e.clientY, indRect, 60);
+        }
+
+        if (overTooltip || overIndicator || nearTarget) {
+          clearTimeout(this._selectionTipCloseTimer);
+          this._selectionTipCloseTimer = null;
         } else {
-          this.hideTooltip();
+          if (this._isSelectionTranslation) {
+            if (!this._selectionTipCloseTimer) {
+              this._selectionTipCloseTimer = setTimeout(() => {
+                this._selectionTipCloseTimer = null;
+                this.hideTooltip();
+              }, 350);
+            }
+          } else {
+            this.hideTooltip();
+          }
         }
       }
     }
@@ -517,8 +526,26 @@ class HoverTranslate {
 
   showLoadingTooltip(rect, sourceText = '') {
     this.epoch++;
-    this.removeTooltip();
     this._spokenText = sourceText;
+    this._activeRect = rect;
+
+    // When pinned and already on screen, reuse the exact same popup in place
+    // (preserving its position and any custom resized dimensions) instead of
+    // tearing it down and jumping to the new text.
+    if (this.isPinned && this.tooltip) {
+      const body = this.tooltip.querySelector('.hw-ht-body');
+      if (body) {
+        body.classList.add('hw-ht-loading');
+        body.textContent = this.dict.loadingLabel || 'Translating…';
+      }
+      const speakBtn = this.tooltip.querySelector('.hw-ht-speak-btn');
+      if (speakBtn) {
+        speakBtn.style.display = (sourceText && isSpeechAvailable()) ? '' : 'none';
+      }
+      return;
+    }
+
+    this.removeTooltip();
 
     const isSilent = !!this.settings.silentMode;
     const overlayTheme = this.settings.overlayTheme || 'auto';
@@ -593,13 +620,45 @@ class HoverTranslate {
       </div>
     `;
 
+    const pinBtnHtml = `<button type="button" class="hw-ht-pin-btn${this.isPinned ? ' is-pinned' : ''}" title="Pin">${Icons.pin(11)}</button>`;
+    const dragHandleHtml = `
+      <div class="hw-ht-drag-handle" title="Move" aria-hidden="true">
+        <svg viewBox="0 0 18 8" fill="currentColor" xmlns="http://www.w3.org/2000/svg">
+          <circle cx="4" cy="2.2" r="1.2"/>
+          <circle cx="9" cy="2.2" r="1.2"/>
+          <circle cx="14" cy="2.2" r="1.2"/>
+          <circle cx="4" cy="5.8" r="1.2"/>
+          <circle cx="9" cy="5.8" r="1.2"/>
+          <circle cx="14" cy="5.8" r="1.2"/>
+        </svg>
+      </div>
+    `;
+    const resizerHtml = `
+      <div class="hw-curved-resizer" aria-hidden="true">
+        <svg viewBox="0 0 18 18" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <path d="M4 15 A11 11 0 0 0 15 4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+        </svg>
+      </div>
+    `;
+
     tip.innerHTML = `
       ${speakBtnHtml}
+      ${pinBtnHtml}
+      ${dragHandleHtml}
       ${langSwitchHtml}
       <div class="hw-ht-gran-switch">${granDotsHtml}</div>
       <div class="hw-ht-body hw-ht-loading">${this.dict.loadingLabel || 'Translating…'}</div>
+      ${resizerHtml}
     `;
-    tip.addEventListener('mousedown', (e) => e.stopPropagation());
+    tip.addEventListener('mousedown', (e) => {
+      e.stopPropagation();
+      // Keep clicking buttons inside the tooltip (Pin, Speak, Granularity)
+      // from collapsing the page's active text selection before `click` fires
+      // (which would trigger selectionchange -> hideTooltip()).
+      if (e.target.closest('button')) {
+        e.preventDefault();
+      }
+    });
     tip.querySelectorAll('.hw-ht-gran-dot').forEach((btn) => {
       btn.addEventListener('click', (e) => {
         e.preventDefault();
@@ -614,9 +673,16 @@ class HoverTranslate {
       // picks the voice, with the page's own lang breaking the Han tie.
       speak(this._spokenText, 'auto', document.documentElement.lang || '');
     });
+    tip.querySelector('.hw-ht-pin-btn')?.addEventListener('click', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      this.togglePin();
+    });
     tip.querySelector('.hw-ht-lang-select')?.addEventListener('change', (e) => {
       this.changeOutputLanguage(e.target.value);
     });
+    this.wireTooltipResize(tip);
+    this.wireTooltipDrag(tip);
 
     getSharedShadowRoot().appendChild(tip);
     this.tooltip = tip;
@@ -698,6 +764,132 @@ class HoverTranslate {
     tip.classList.add('show');
   }
 
+  togglePin() {
+    if (!this.tooltip) return;
+    this.isPinned = !this.isPinned;
+    const pinBtn = this.tooltip.querySelector('.hw-ht-pin-btn');
+    pinBtn?.classList.toggle('is-pinned', this.isPinned);
+    this.tooltip.classList.toggle('is-pinned', this.isPinned);
+
+    const rect = this.tooltip.getBoundingClientRect();
+    if (this.isPinned) {
+      // Lock into fixed viewport coordinates so scrolling the page keeps the
+      // pinned popup right where the user placed it.
+      this.tooltip.style.position = 'fixed';
+      this.tooltip.style.left = `${rect.left}px`;
+      this.tooltip.style.top = `${rect.top}px`;
+      clearTimeout(this._selectionTipCloseTimer);
+      this._selectionTipCloseTimer = null;
+    } else {
+      this.tooltip.style.position = 'absolute';
+      this.tooltip.style.left = `${rect.left + window.scrollX}px`;
+      this.tooltip.style.top = `${rect.top + window.scrollY}px`;
+    }
+  }
+
+  wireTooltipResize(tip) {
+    const resizer = tip.querySelector('.hw-curved-resizer');
+    if (!resizer) return;
+
+    let startX = 0;
+    let startY = 0;
+    let startW = 0;
+    let startH = 0;
+
+    const onMove = (e) => {
+      if (!this._isResizing) return;
+      if (e.buttons === 0) { onUp(); return; }
+      const vw = document.documentElement.clientWidth || window.innerWidth;
+      const vh = document.documentElement.clientHeight || window.innerHeight;
+      const rect = tip.getBoundingClientRect();
+      const maxW = Math.max(160, vw - rect.left - 12);
+      const maxH = Math.max(44, vh - rect.top - 12);
+      const nextW = Math.max(150, Math.min(maxW, startW + (e.clientX - startX)));
+      const nextH = Math.max(40, Math.min(maxH, startH + (e.clientY - startY)));
+      tip.style.width = `${Math.round(nextW)}px`;
+      tip.style.height = `${Math.round(nextH)}px`;
+      tip.style.maxWidth = 'none';
+      tip.classList.add('hw-ht-resized');
+      this._customSize = { width: Math.round(nextW), height: Math.round(nextH) };
+      this.tooltipGlass?.refresh();
+    };
+
+    const onUp = () => {
+      if (!this._isResizing) return;
+      this._isResizing = false;
+      tip.classList.remove('hw-is-resizing');
+      window.removeEventListener('mousemove', onMove, true);
+      window.removeEventListener('mouseup', onUp, true);
+      this.tooltipGlass?.refresh();
+    };
+
+    resizer.addEventListener('mousedown', (e) => {
+      if (e.button !== 0) return;
+      e.preventDefault();
+      e.stopPropagation();
+      const rect = tip.getBoundingClientRect();
+      startX = e.clientX;
+      startY = e.clientY;
+      startW = rect.width;
+      startH = rect.height;
+      this._isResizing = true;
+      tip.classList.add('hw-is-resizing');
+      window.addEventListener('mousemove', onMove, true);
+      window.addEventListener('mouseup', onUp, true);
+    });
+  }
+
+  wireTooltipDrag(tip) {
+    let startX = 0;
+    let startY = 0;
+    let startL = 0;
+    let startT = 0;
+
+    const onMove = (e) => {
+      if (!this._isDraggingTip) return;
+      if (e.buttons === 0) { onUp(); return; }
+      const rect = tip.getBoundingClientRect();
+      const vw = document.documentElement.clientWidth || window.innerWidth;
+      const vh = document.documentElement.clientHeight || window.innerHeight;
+      const left = Math.max(8, Math.min(vw - rect.width - 8, startL + (e.clientX - startX)));
+      const top = Math.max(8, Math.min(vh - rect.height - 8, startT + (e.clientY - startY)));
+      tip.style.left = `${left}px`;
+      tip.style.top = `${top}px`;
+    };
+
+    const onUp = () => {
+      if (!this._isDraggingTip) return;
+      this._isDraggingTip = false;
+      tip.classList.remove('hw-is-dragging');
+      window.removeEventListener('mousemove', onMove, true);
+      window.removeEventListener('mouseup', onUp, true);
+    };
+
+    const startDrag = (e) => {
+      if (!this.isPinned || e.button !== 0) return;
+      e.preventDefault();
+      e.stopPropagation();
+      const rect = tip.getBoundingClientRect();
+      startX = e.clientX;
+      startY = e.clientY;
+      startL = rect.left;
+      startT = rect.top;
+      this._isDraggingTip = true;
+      tip.classList.add('hw-is-dragging');
+      window.addEventListener('mousemove', onMove, true);
+      window.addEventListener('mouseup', onUp, true);
+    };
+
+    const dragHandle = tip.querySelector('.hw-ht-drag-handle');
+    dragHandle?.addEventListener('mousedown', startDrag);
+
+    tip.addEventListener('mousedown', (e) => {
+      if (!this.isPinned || e.button !== 0) return;
+      if (e.target.closest('button, select, .hw-curved-resizer, .hw-ht-body, .hw-ht-drag-handle')) return;
+      startDrag(e);
+    });
+  }
+
   renderResult(translation) {
     if (!this.tooltip) return;
     const body = this.tooltip.querySelector('.hw-ht-body');
@@ -705,7 +897,11 @@ class HoverTranslate {
     body.classList.remove('hw-ht-loading');
     const text = (translation || '').trim();
     body.textContent = text || (this.dict.errorLabel || 'Could not translate');
-    this.positionTooltip(this.tooltip, this._activeRect);
+    if (!this.isPinned && !this._customSize) {
+      this.positionTooltip(this.tooltip, this._activeRect);
+    } else {
+      this.tooltipGlass?.refresh();
+    }
   }
 
   showError() {
@@ -717,7 +913,10 @@ class HoverTranslate {
     }
   }
 
-  hideTooltip() {
+  hideTooltip(force = false) {
+    if (this.isPinned && !force) return;
+    this.isPinned = false;
+    this._customSize = null;
     this.epoch++;
     this._lastText = null;
     this._isSelectionTranslation = false;
@@ -738,7 +937,7 @@ class HoverTranslate {
     const sel = window.getSelection();
     if (!sel || !sel.toString().trim()) {
       this.removeSelectionIndicator();
-      if (this._isSelectionTranslation) {
+      if (this._isSelectionTranslation && !this.isPinned) {
         this.hideTooltip();
       }
     }
@@ -746,7 +945,7 @@ class HoverTranslate {
 
   handleResize() {
     this.updateSelectionIndicatorPosition();
-    if (this.tooltip) this.hideTooltip();
+    if (this.tooltip && !this.isPinned) this.hideTooltip();
   }
 
   checkSelectionIndicator() {

@@ -886,7 +886,6 @@
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  resize: both;
   animation: hwCardPop 0.18s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
@@ -900,15 +899,48 @@
   box-shadow: inset 0 0 14px rgba(255, 255, 255, 0.15);
 }
 
-.hw-card-resizer {
-  position: absolute;
-  right: 3px;
-  bottom: 3px;
-  width: 12px;
-  height: 12px;
-  color: var(--hw-text-muted);
+.hw-card-curved-resizer {
+  position: fixed;
+  width: 16px;
+  height: 16px;
+  z-index: 2147483643;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: nwse-resize;
+  color: #94a3b8;
+  opacity: 0;
   pointer-events: none;
-  opacity: 0.6;
+  transition: opacity 0.16s ease, color 0.16s ease, transform 0.16s ease;
+  user-select: none;
+}
+
+.hw-card-curved-resizer svg {
+  width: 16px;
+  height: 16px;
+  display: block;
+  overflow: visible;
+}
+
+.hw-card-curved-resizer.hw-visible {
+  opacity: 0.85;
+  pointer-events: auto;
+}
+
+.hw-card-curved-resizer:hover,
+.hw-card-curved-resizer.hw-resizing {
+  opacity: 1;
+  pointer-events: auto;
+  color: #64748b;
+}
+
+.hw-overlay-wrapper.hw-theme-dark .hw-card-curved-resizer {
+  color: #94a3b8;
+}
+
+.hw-overlay-wrapper.hw-theme-dark .hw-card-curved-resizer:hover,
+.hw-overlay-wrapper.hw-theme-dark .hw-card-curved-resizer.hw-resizing {
+  color: #cbd5e1;
 }
 
 /* Card History Slide-down Overlay Panel */

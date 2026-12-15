@@ -17,6 +17,18 @@ _Chưa có thay đổi nào chờ phát hành._
 
 ---
 
+## [1.12.3] — 2026-12-15
+
+### Thêm mới
+- **Ghim & kéo di chuyển popup dịch nhanh**: Thêm nút ghim giúp giữ nguyên popup dịch nhanh trên màn hình kể cả khi bỏ bôi đen văn bản, tự cập nhật bản dịch mới vào chính popup đang ghim mà không reset vị trí/kích thước, kèm handle kéo không viền ở cạnh trên khi đang ghim.
+- **Tay cầm resize cong (`╯`) đồng nhất**: Thay tay cầm resize mặc định của trình duyệt bằng tay cầm góc cong mềm mại ôm sát góc dưới bên phải, ẩn ở trạng thái nghỉ và chỉ hiện khi hover (áp dụng cho cả popup dịch nhanh và popup giải bài nổi).
+- **Hiệu ứng hút nhẹ theo chuột cho icon thu nhỏ (Minimize)**: Icon tròn thu nhỏ tự dịch chuyển nhẹ về phía con trỏ chuột khi di lại gần trong phạm vi `87px`, tự khóa vị trí khi hover trực tiếp mở popup để tránh giật.
+
+### Cải tiến
+- **Ẩn nút chức năng popup dịch nhanh khi nghỉ**: Các nút chọn ngôn ngữ, phát âm, ghim và handle kéo trên popup dịch nhanh đều ẩn gọn ở trạng thái bình thường và chỉ hiện ra khi hover vào popup.
+
+---
+
 ## [1.12.2] — 2026-12-14
 
 ### Thêm mới

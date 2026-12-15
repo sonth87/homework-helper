@@ -76,6 +76,7 @@ export class OverlayFloatingCard {
     this.setupListeners();
     this.setupFloatTab();
     this.setupModeSwitchFloat();
+    this.setupCardCurvedResizer();
     this.setupEnginePicker();
     this.setupHistorySheet();
     // One delegated listener for every listen button a rendered reply draws
@@ -372,6 +373,109 @@ export class OverlayFloatingCard {
     window.addEventListener('resize', syncPosition);
 
     syncBoth();
+  }
+
+  /**
+   * Custom hover-revealed curved bottom-right resize handle (#hwCardCurvedResizer).
+   * Lives as a sibling of .hw-solution-card so it can sit just outside the
+   * rounded corner without being clipped by overflow:hidden, replacing native
+   * `resize: both`.
+   */
+  setupCardCurvedResizer() {
+    const resizer = this.shadow.getElementById('hwCardCurvedResizer');
+    const card = this.popupCard;
+    if (!resizer || !card) return;
+
+    let isResizing = false;
+    let hideTimer = null;
+
+    const syncPosition = () => {
+      const isOpen = getComputedStyle(card).display !== 'none';
+      if (!isOpen) {
+        resizer.style.display = 'none';
+        resizer.classList.remove('hw-visible', 'hw-resizing');
+        return;
+      }
+      resizer.style.display = 'flex';
+      const rect = card.getBoundingClientRect();
+      resizer.style.left = `${Math.round(rect.right - 11)}px`;
+      resizer.style.top = `${Math.round(rect.bottom - 11)}px`;
+    };
+
+    const reveal = () => {
+      clearTimeout(hideTimer);
+      resizer.classList.add('hw-visible');
+    };
+
+    const scheduleHide = () => {
+      if (isResizing) return;
+      clearTimeout(hideTimer);
+      hideTimer = setTimeout(() => {
+        if (!isResizing) resizer.classList.remove('hw-visible');
+      }, 120);
+    };
+
+    card.addEventListener('mouseenter', reveal);
+    card.addEventListener('mouseleave', scheduleHide);
+    resizer.addEventListener('mouseenter', reveal);
+    resizer.addEventListener('mouseleave', scheduleHide);
+
+    resizer.addEventListener('mousedown', (e) => {
+      if (e.button !== 0) return;
+      e.preventDefault();
+      e.stopPropagation();
+
+      const rect = card.getBoundingClientRect();
+      // Anchor top-left before resizing so width/height grow down-right
+      // even if the card is still using its initial `right: 40px` rule.
+      card.style.left = `${rect.left}px`;
+      card.style.top = `${rect.top}px`;
+      card.style.right = 'auto';
+      card.style.bottom = 'auto';
+
+      const startX = e.clientX;
+      const startY = e.clientY;
+      const startW = rect.width;
+      const startH = rect.height;
+      const minW = 240;
+      const minH = 160;
+      const maxW = Math.max(minW, Math.min(window.innerWidth * 0.9, window.innerWidth - rect.left - 8));
+      const maxH = Math.max(minH, Math.min(window.innerHeight * 0.85, window.innerHeight - rect.top - 8));
+
+      isResizing = true;
+      clearTimeout(hideTimer);
+      resizer.classList.add('hw-visible', 'hw-resizing');
+
+      const onMove = (ev) => {
+        const nextW = Math.round(Math.min(maxW, Math.max(minW, startW + (ev.clientX - startX))));
+        const nextH = Math.round(Math.min(maxH, Math.max(minH, startH + (ev.clientY - startY))));
+        card.style.width = `${nextW}px`;
+        card.style.height = `${nextH}px`;
+        syncPosition();
+        this.overlay.solutionCardGlass?.refresh();
+      };
+
+      const onUp = () => {
+        document.removeEventListener('mousemove', onMove);
+        document.removeEventListener('mouseup', onUp);
+        isResizing = false;
+        resizer.classList.remove('hw-resizing');
+        syncPosition();
+        this.overlay.solutionCardGlass?.refresh();
+        if (!card.matches(':hover') && !resizer.matches(':hover')) {
+          scheduleHide();
+        }
+      };
+
+      document.addEventListener('mousemove', onMove);
+      document.addEventListener('mouseup', onUp);
+    });
+
+    new ResizeObserver(syncPosition).observe(card);
+    new MutationObserver(syncPosition).observe(card, { attributes: true, attributeFilter: ['style', 'class'] });
+    window.addEventListener('resize', syncPosition);
+
+    syncPosition();
   }
 
   hideCollapsedFab() {
